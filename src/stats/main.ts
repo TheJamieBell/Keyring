@@ -1,5 +1,6 @@
 /**
- * Keyring stats: public, anonymous daily totals. Anyone can see this page.
+ * Keyring stats: anonymous daily totals, for the owner. The server checks the password
+ * (a Worker secret); this page only asks for it and keeps it for this browser tab.
  * It shows only what the server counted: event names per day. Nothing about any person or group.
  */
 import '@fontsource-variable/bricolage-grotesque';
@@ -37,10 +38,44 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 
 /* ---------- data ---------- */
 
+/* The password lives in this tab's session storage only, so a refresh doesn't ask again. */
+const PW_KEY = 'keyring.stats.pw';
+const pw = {
+  get(): string { try { return sessionStorage.getItem(PW_KEY) ?? ''; } catch { return ''; } },
+  set(v: string) { try { if (v) sessionStorage.setItem(PW_KEY, v); else sessionStorage.removeItem(PW_KEY); } catch { /* private mode: ask each time */ } },
+};
+let password = pw.get();
+
+class Locked extends Error {}
+class TooMany extends Error {}
+
 async function load(days: number): Promise<Data> {
-  const res = await fetch(`/api/stats?days=${days}`);
+  const res = await fetch(`/api/stats?days=${days}`, { headers: { 'X-Stats-Password': password }, cache: 'no-store' });
+  if (res.status === 401) throw new Locked();
+  if (res.status === 429) throw new TooMany();
   if (!res.ok) throw new Error('failed');
   return res.json();
+}
+
+function lockScreen(message?: string) {
+  const input = el('input', { type: 'password', id: 'stats-pw', autocomplete: 'current-password', required: '', class: 'pw__input' }) as HTMLInputElement;
+  const form = el(
+    'form',
+    { class: 'pw' },
+    el('h1', {}, 'Keyring in numbers'),
+    el('p', { class: 'note' }, 'This page is private. Enter the password to see the totals.'),
+    el('label', { for: 'stats-pw', class: 'pw__label' }, 'Password'),
+    input,
+    message ? el('p', { class: 'pw__error', role: 'alert' }, message) : null,
+    el('button', { type: 'submit', class: 'btn btn--primary' }, 'Show the numbers'),
+  );
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    password = input.value;
+    void show(true);
+  });
+  app.replaceChildren(form);
+  input.focus();
 }
 
 function dayList(from: string, to: string): string[] {
@@ -143,12 +178,20 @@ function panel(title: string, sub: string, body: Node) {
 
 /* ---------- screens ---------- */
 
-async function show() {
+async function show(fromForm = false) {
+  if (!password) return lockScreen();
   app.replaceChildren(el('p', { class: 'note' }, 'Loading…'));
   let data: Data;
   try {
     data = await load(range * 2);
-  } catch {
+    pw.set(password);
+  } catch (e) {
+    if (e instanceof Locked) {
+      pw.set('');
+      password = '';
+      return lockScreen(fromForm ? "That password isn't right." : undefined);
+    }
+    if (e instanceof TooMany) return lockScreen('Too many tries. Wait a minute, then try again.');
     const retry = el('button', { type: 'button', class: 'btn' }, 'Try again');
     retry.addEventListener('click', () => void show());
     app.replaceChildren(el('h1', {}, 'Keyring in numbers'), el('p', { class: 'note' }, "Couldn't load the numbers just now."), retry);
@@ -251,7 +294,7 @@ async function show() {
 
   app.replaceChildren(
     el('div', { class: 'stats__bar' }, el('h1', {}, 'Keyring in numbers'), seg),
-    el('p', { class: 'note' }, `Anyone can see this page. These are plain daily totals from ${now[0]} to ${now[now.length - 1]} (UTC): how many times each thing happened. Nothing here is linked to a person, phone or group, and nothing from inside anyone's group is ever counted. Updated every few minutes.`),
+    el('p', { class: 'note' }, `Private to Keyring. These are plain daily totals from ${now[0]} to ${now[now.length - 1]} (UTC): how many times each thing happened. Nothing here is linked to a person, phone or group, and nothing from inside anyone's group is ever counted. Updated every few minutes.`),
     me,
     tiles,
     el(

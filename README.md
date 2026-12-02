@@ -49,7 +49,7 @@ Codes are made in your browser with [`qrcode-generator`](https://www.npmjs.com/p
 
 ## What we count
 
-Plain daily totals of what happens, like "12 costs added" or "a PNG was downloaded", with no group, person, device, page address or IP attached ([`src/analytics/events.ts`](src/analytics/events.ts) is the complete list; the server rejects anything else). Browsers sending Do Not Track or Global Privacy Control send nothing. The totals are public at [keyring.site/stats](https://keyring.site/stats). Cloudflare Web Analytics (cookie-less) runs on the homepage and guides only, never on Split or QR pages.
+Plain daily totals of what happens, like "12 costs added" or "a PNG was downloaded", with no group, person, device, page address or IP attached ([`src/analytics/events.ts`](src/analytics/events.ts) is the complete list; the server rejects anything else). Browsers sending Do Not Track or Global Privacy Control send nothing. Cloudflare Web Analytics (cookie-less) runs on the homepage and guides only, never on Split or QR pages.
 
 ## Running it locally
 

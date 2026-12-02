@@ -41,6 +41,10 @@ export interface Env {
   STATS?: StatsNamespace;
   /** Separate limit for analytics beacons, so they never eat into save limits. */
   EVENT_LIMITER?: RateLimiter;
+  /** Password for the stats page. A Worker secret, never in the repo. Without it, stats stay locked. */
+  STATS_PASSWORD?: string;
+  /** Limits stats password attempts per IP. */
+  STATS_LIMITER?: RateLimiter;
   /** Comma-separated origins allowed to call the API, e.g. "https://keyring.pages.dev". */
   ALLOWED_ORIGINS?: string;
 }
@@ -69,8 +73,18 @@ export interface WaitUntil {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Periods the public stats page can ask for (twice the shown range, for comparisons). */
+/** Periods the stats page can ask for (twice the shown range, for comparisons). */
 const STATS_RANGES = [14, 60, 180];
+
+/** Compares hashes, so the check takes the same time however much of a guess is right. No password set = locked. */
+async function passwordOk(given: string | null, expected: string | undefined): Promise<boolean> {
+  if (!expected || !given || given.length > 200) return false;
+  const [a, b] = await Promise.all([given, expected].map((x) => crypto.subtle.digest('SHA-256', enc.encode(x))));
+  const x = new Uint8Array(a!), y = new Uint8Array(b!);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i]! ^ y[i]!;
+  return diff === 0;
+}
 
 /** Count events in the background. Never blocks or fails a request. */
 function count(env: Env, ctx: WaitUntil | undefined, names: string[]) {
@@ -143,24 +157,25 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
     return empty(204);
   }
 
-  // Public stats: anonymous daily totals for anyone to see (keyring.site/stats).
-  // Cached for 5 minutes so lots of visitors don't each hit the counter.
+  // Stats: anonymous daily totals, for the owner only (keyring.site/stats).
+  // Needs the password in X-Stats-Password. Never cached anywhere.
   if (url.pathname === '/api/stats') {
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     if (!env.STATS) return json(404, { error: 'not_found' });
+    if (env.STATS_LIMITER) {
+      const { success } = await env.STATS_LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' });
+      if (!success) return json(429, { error: 'slow_down' }, { 'Retry-After': '60', 'Cache-Control': 'no-store' });
+    }
+    if (!(await passwordOk(req.headers.get('X-Stats-Password'), env.STATS_PASSWORD))) {
+      return json(401, { error: 'locked' }, { 'Cache-Control': 'no-store' });
+    }
     const days = STATS_RANGES.includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 60;
-    const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
-    const cacheKey = new Request(`${url.origin}/api/stats?days=${days}`);
-    const hit = await cache?.match(cacheKey);
-    if (hit) return hit;
     const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
     const data = await env.STATS.get(env.STATS.idFromName('global')).read(from);
-    const res = new Response(JSON.stringify({ ...data, from, to: today() }), {
+    return new Response(JSON.stringify({ ...data, from, to: today() }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', 'Referrer-Policy': 'no-referrer' },
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
     });
-    if (cache) ctx?.waitUntil(cache.put(cacheKey, res.clone()));
-    return res;
   }
 
   const m = /^\/api\/blob\/([^/]+)$/.exec(url.pathname);

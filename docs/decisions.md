@@ -91,3 +91,9 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - A tool can carry `newUntil` (a date) in `src/tools.ts`. Until then it gets a "New" badge on its card and a "Just launched" link at the top of the homepage. Set it about two months after launch; nothing else needs changing when it expires.
 - The tool list shows new tools first, then other live tools, then coming soon. Within each group the registry order is kept. Tests cover the ordering.
 - QR is new until 31 Jan 2027.
+
+## 2 Dec 2026: Stats are private again
+
+- `/stats` asks for a password, and `/api/stats` returns the totals only with the right one (header `X-Stats-Password`). The password is a Cloudflare Worker secret, `STATS_PASSWORD`, never in this repository. With no secret set, the stats stay locked.
+- Ten tries a minute per IP (`STATS_LIMITER`). Responses are never cached. The page is `noindex` and out of the sitemap, and the "Our numbers" footer links are gone.
+- The privacy page and README no longer say the totals are public. What we count is still fully listed in `src/analytics/events.ts`.

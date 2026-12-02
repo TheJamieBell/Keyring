@@ -55,3 +55,10 @@
 
 .me { grid-template-columns: minmax(0, 1fr); }
 .me .btn { justify-self: start; }
+
+/* Password screen */
+.pw { display: grid; gap: 12px; max-width: 420px; padding-block: 32px 48px; }
+.pw__label { font-weight: 700; margin-top: 8px; }
+.pw__input { min-height: 48px; padding: 0 14px; border: var(--b, 2.5px) solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; }
+.pw__error { color: var(--ink); font-weight: 700; }
+.pw .btn { justify-self: start; margin-top: 4px; }

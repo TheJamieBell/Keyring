@@ -40,6 +40,12 @@ name = "EVENT_LIMITER"
 namespace_id = "1002"
 simple = { limit = 120, period = 60 }
 
+# Stats password attempts: 10 per minute per IP.
+[[ratelimits]]
+name = "STATS_LIMITER"
+namespace_id = "1003"
+simple = { limit = 10, period = 60 }
+
 # Anonymous daily totals (event name + count per day). See worker/src/stats.ts.
 [[durable_objects.bindings]]
 name = "STATS"
@@ -49,4 +55,6 @@ class_name = "Stats"
 tag = "v1"
 new_sqlite_classes = ["Stats"]
 
-# The totals are public at keyring.site/stats (no key needed).
+# The totals are at keyring.site/stats, behind a password. Set it as a Worker secret
+# named STATS_PASSWORD (Cloudflare: Worker > Settings > Variables and Secrets).
+# Without it the stats stay locked. Locally, put STATS_PASSWORD=... in worker/.dev.vars.

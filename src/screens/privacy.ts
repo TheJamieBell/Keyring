@@ -64,7 +64,7 @@ export function renderPrivacy(root: HTMLElement) {
         h('h2', null, 'What we count'),
         h('p', null, 'We keep plain daily totals of what happens, like "12 costs added today" or "3 groups created". Each one is just the name of the action and a number. No group, person, phone, page address or IP address is attached, and nothing from inside your group is ever sent.'),
         h('p', null, 'On the homepage we also count "I want this" taps and how often a search finds nothing, so we know what to build next. What you type in the search box never leaves your device.'),
-        h('p', null, 'If your browser sends Do Not Track or Global Privacy Control, we count nothing at all. ', h('a', { href: '/stats' }, 'The totals are public'), '.'),
+        h('p', null, 'If your browser sends Do Not Track or Global Privacy Control, we count nothing at all. Every name we can count is listed in the public source code, and the server rejects anything else.'),
         h('p', null, "Separately, Cloudflare Web Analytics counts visits to the homepage and guides. It uses no cookies and doesn't track you across sites. It isn't loaded on Split or QR pages at all."),
 
         h('h2', null, 'The technical detail'),

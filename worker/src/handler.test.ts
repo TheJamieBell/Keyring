@@ -160,17 +160,34 @@ describe('anonymous analytics', () => {
     expect(JSON.stringify(added)).not.toContain(id);
   });
 
-  it('stats are public, cached, and limited to set periods', async () => {
+  it('stats need the password, are never cached, and are limited to set periods', async () => {
     const { env } = statsEnv();
-    const ok = await handle(new Request('https://k.site/api/stats?days=60'), env);
+    env.STATS_PASSWORD = 'pw-for-tests';
+    const get = (q: string, pw?: string) => handle(new Request(`https://k.site/api/stats${q}`, { headers: pw ? { 'X-Stats-Password': pw } : {} }), env);
+    expect((await get('?days=60')).status).toBe(401);
+    expect((await get('?days=60', 'wrong')).status).toBe(401);
+    const ok = await get('?days=60', 'pw-for-tests');
     expect(ok.status).toBe(200);
-    expect(ok.headers.get('Cache-Control')).toBe('public, max-age=300');
+    expect(ok.headers.get('Cache-Control')).toBe('private, no-store');
     const body = (await ok.json()) as { counts: object; searches?: unknown };
     expect(body.counts).toEqual({ group_created: { '2026-12-01': 2 } });
     expect(body.searches).toBeUndefined();
-    const odd = (await (await handle(new Request('https://k.site/api/stats?days=9999'), env)).json()) as { from: string; to: string };
+    const odd = (await (await get('?days=9999', 'pw-for-tests')).json()) as { from: string; to: string };
     expect((Date.parse(odd.to) - Date.parse(odd.from)) / 86_400_000).toBe(59);
     expect((await handle(new Request('https://k.site/api/stats', { method: 'POST' }), env)).status).toBe(405);
+  });
+
+  it('stats stay locked when no password is set', async () => {
+    const { env } = statsEnv();
+    expect((await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': '' } }), env)).status).toBe(401);
+    expect((await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': 'undefined' } }), env)).status).toBe(401);
+  });
+
+  it('limits password attempts', async () => {
+    const { env } = statsEnv();
+    env.STATS_PASSWORD = 'pw-for-tests';
+    env.STATS_LIMITER = { limit: async () => ({ success: false }) };
+    expect((await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': 'pw-for-tests' } }), env)).status).toBe(429);
   });
 });
 

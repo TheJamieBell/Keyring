@@ -107,7 +107,6 @@ ${others.map((o) => `      <li><a href="/guides/${o.slug}">${esc(o.title)}</a></
     <ul class="foot-links">
       <li><a href="/#tools">All tools</a></li>
       <li><a href="/privacy">Privacy</a></li>
-      <li><a href="/stats">Our numbers</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
     <p class="foot-note">No cookies. No tracking. No trace.</p>
@@ -124,7 +123,7 @@ for (const g of guides) {
 }
 
 // Sitemap
-const urls = ['/', '/split', '/qr', '/qr/wifi', ...guides.map((g) => `/guides/${g.slug}`), '/privacy', '/stats'];
+const urls = ['/', '/split', '/qr', '/qr/wifi', ...guides.map((g) => `/guides/${g.slug}`), '/privacy'];
 writeFileSync(
   'public/sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`,
