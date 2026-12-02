@@ -108,6 +108,7 @@ ${others.map((o) => `      <li><a href="/guides/${o.slug}">${esc(o.title)}</a></
       <li><a href="/#tools">All tools</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/stats">Our numbers</a></li>
+      <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
     <p class="foot-note">No cookies. No tracking. No trace.</p>
   </div>

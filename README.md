@@ -33,7 +33,7 @@ The short version: your phone locks the group before it's saved, and the key liv
 
 That's all. No names, no amounts, no IP addresses, no request logs.
 
-**Deleting.** The creator can end a group, which deletes it straight away. Untouched groups expire after 30 days. A phone remembers the groups it has opened (in that browser's local storage) so people can get back to them; "Forget this group" clears that.
+**Deleting.** The creator can end a group, which deletes it straight away (Cloudflare's storage can take up to about a minute to drop it everywhere; anything left in that window is still encrypted). Untouched groups expire after 30 days. A phone remembers the groups it has opened (in that browser's local storage) so people can get back to them; "Forget this group" clears that.
 
 **What this does *not* protect against.** Anyone who has the full link can open the group: that's how sharing works. Cloudflare hosts the site, so like any web host it handles the network traffic (it never sees the key or the contents, which are encrypted before they leave your phone). If someone could change the code we serve, they could steal keys; publishing the code is how you can check we haven't. And we can see that *a* group exists and roughly how big it is (to the nearest 1 KiB), but not what's in it.
 
@@ -81,3 +81,5 @@ Found a problem? Please see [SECURITY.md](SECURITY.md).
 ## Licence
 
 Copyright © 2026 the Keyring authors. Licensed under the [GNU Affero General Public License v3.0 or later](LICENSE): you can use, study, change and share it, and if you run a modified version as a service, you must share your changes under the same licence.
+
+The licence covers the code only. The Keyring name, the key mascot and the logo are not included: if you run your own copy, please give it a different name and look.

@@ -32,7 +32,7 @@ export function renderPrivacy(root: HTMLElement) {
         h(
           'ul',
           null,
-          h('li', null, 'Whoever starts the group can end it. That deletes it from our server immediately.'),
+          h('li', null, 'Whoever starts the group can end it. That deletes it from our server straight away.'),
           h('li', null, 'Groups nobody touches for 30 days delete themselves.'),
           h('li', null, "Your phone remembers which groups you're in, on this device only. You can forget a group at any time."),
         ),

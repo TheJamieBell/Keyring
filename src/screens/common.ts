@@ -1,5 +1,5 @@
 /** Bits shared by every screen: top bar, footer, message screens. */
-import { FEEDBACK_URL } from '../config';
+import { FEEDBACK_URL, SOURCE_URL } from '../config';
 import { h } from '../ui/dom';
 import { mascot, type Pose } from '../ui/mascot';
 
@@ -14,6 +14,7 @@ export function footer(opts: { startLink?: boolean } = {}) {
     opts.startLink ? h('a', { href: '/split' }, 'Start your own group') : null,
     h('a', { href: '/privacy' }, 'How privacy works'),
     FEEDBACK_URL ? h('a', { href: FEEDBACK_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Feedback?') : null,
+    SOURCE_URL ? h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Source code') : null,
   );
 }
 
