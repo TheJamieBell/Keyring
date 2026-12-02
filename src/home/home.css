@@ -249,6 +249,16 @@ a.card:hover .card__cta svg { transform: translateX(4px); }
 .card--soon .card__head { background: color-mix(in srgb, var(--c) 55%, var(--card)); border-bottom-style: dashed; }
 .card--soon .card__icon { transform: rotate(3deg); }
 .card--soon .badge { border-style: dashed; }
+.card__badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.badge--new { background: var(--brass); color: var(--on-accent); }
+
+/* "New: X is live" link at the top of the hero */
+.announce { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 4px; border: var(--b) solid var(--on-accent); border-radius: 999px; background: var(--card); color: var(--ink); font: 800 0.9375rem/1.2 var(--font-display); text-decoration: none; box-shadow: 3px 3px 0 var(--on-accent); }
+.announce:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--on-accent); }
+.announce:active { transform: translate(2px, 2px); box-shadow: none; }
+.announce__tag { padding: 6px 12px; border-radius: 999px; background: var(--brass); color: var(--on-accent); font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.announce__arrow { display: inline-flex; width: 18px; height: 18px; }
+.announce__arrow svg { width: 100%; height: 100%; }
 
 /* The "suggest a tool" card */
 .card--suggest { background: var(--paper-2); border-style: dashed; box-shadow: none; justify-content: center; }

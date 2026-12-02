@@ -5,7 +5,7 @@
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/dm-sans';
 import './home.css';
-import { CATEGORIES, FEEDBACK_URL, SUGGEST_URL, TOOLS, matchesSearch, type Tool, type ToolCategory } from '../tools';
+import { CATEGORIES, FEEDBACK_URL, SUGGEST_URL, TOOLS, isNew, matchesSearch, sortTools, type Tool, type ToolCategory } from '../tools';
 import { ICONS } from './icons';
 import { track, trackSearchMiss } from '../analytics/track';
 import type { EventName } from '../analytics/events';
@@ -46,7 +46,12 @@ function toolCard(t: Tool): HTMLElement {
     'div',
     { class: 'card__head' },
     icon(t.icon, 'card__icon'),
-    live ? el('span', { class: 'badge badge--live' }, 'Live') : el('span', { class: 'badge' }, 'Coming soon'),
+    el(
+      'span',
+      { class: 'card__badges' },
+      isNew(t) ? el('span', { class: 'badge badge--new' }, 'New') : null,
+      live ? el('span', { class: 'badge badge--live' }, 'Live') : el('span', { class: 'badge' }, 'Coming soon'),
+    ),
   );
   const body = el(
     'div',
@@ -94,6 +99,18 @@ function suggestCard(): HTMLElement {
   );
 }
 
+/* ---------- New tools: a link at the top of the page ---------- */
+const announce = document.getElementById('announce');
+const fresh = TOOLS.filter((t) => isNew(t) && t.href);
+if (announce && fresh.length) {
+  const t = fresh[0]!;
+  const a = el('a', { class: 'announce', href: t.href }, el('span', { class: 'announce__tag' }, 'Just launched'), `Try ${t.name}`);
+  a.append(icon('arrow', 'announce__arrow'));
+  a.addEventListener('click', () => track(`tool_open:${t.id}` as EventName));
+  announce.replaceChildren(a);
+  announce.hidden = false;
+}
+
 /* ---------- Library: search + category chips ---------- */
 const grid = document.getElementById('tool-grid')!;
 const chips = document.getElementById('chips')!;
@@ -118,7 +135,7 @@ for (const c of ['All', ...CATEGORIES] as const) {
 
 function render() {
   const q = search.value.trim();
-  const shown = TOOLS.filter((t) => (category === 'All' || t.category === category) && matchesSearch(t, q));
+  const shown = sortTools(TOOLS).filter((t) => (category === 'All' || t.category === category) && matchesSearch(t, q));
   grid.replaceChildren(...shown.map((t) => cards.get(t.id)!), suggest);
   empty.hidden = shown.length > 0;
   // The suggest card repeats the empty state's message, so hide it then.

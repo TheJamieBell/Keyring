@@ -4,6 +4,8 @@
  * icon:   a key of ICONS in src/home/icons.ts
  * colour: a card colour token from src/home/home.css (brass, coral, sky, mint, lilac, pink)
  * href:   live tools only
+ * newUntil: for a freshly launched tool, the date (YYYY-MM-DD) its "New" badge and homepage
+ *           announcement stop showing. Set it about two months after launch.
  */
 
 export type ToolStatus = 'live' | 'coming-soon';
@@ -21,6 +23,8 @@ export interface Tool {
   icon: string;
   colour: CardColour;
   href?: string;
+  /** Show as new until this date (YYYY-MM-DD, inclusive). Live tools only. */
+  newUntil?: string;
   /** Extra words people might search for. */
   keywords: string[];
 }
@@ -99,6 +103,7 @@ export const TOOLS: Tool[] = [
     icon: 'qr',
     colour: 'pink',
     href: '/qr',
+    newUntil: '2027-01-31',
     keywords: ['qr', 'code', 'barcode', 'link', 'wifi', 'menu', 'generator'],
   },
   {
@@ -126,6 +131,18 @@ export const TOOLS: Tool[] = [
 ];
 
 /** Does a tool match the search text? Every word typed must appear somewhere. */
+/** A live tool still inside its "New" window. */
+export function isNew(tool: Tool, today: Date = new Date()): boolean {
+  if (tool.status !== 'live' || !tool.newUntil) return false;
+  return today.toISOString().slice(0, 10) <= tool.newUntil;
+}
+
+/** Display order: new tools first, then other live tools, then coming soon. Otherwise registry order. */
+export function sortTools(tools: Tool[], today: Date = new Date()): Tool[] {
+  const rank = (t: Tool) => (isNew(t, today) ? 0 : t.status === 'live' ? 1 : 2);
+  return tools.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map((x) => x.t);
+}
+
 export function matchesSearch(tool: Tool, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;

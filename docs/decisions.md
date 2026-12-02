@@ -85,3 +85,9 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 ## 2 Dec 2026: /privacy is its own page
 
 `/privacy` used to be served the Split page's HTML, so search engines saw Split's canonical URL, title and FAQ markup on it. It now has its own `privacy/index.html` (own canonical, title and description, no Split structured data) that loads the same app, which renders the privacy screen. It's a plain static page, so the Worker no longer handles it. Also gave `/stats` a canonical URL and a fuller title and description, and kept every guide title under 65 characters so Google doesn't cut them off.
+
+## 2 Dec 2026: New tools are featured, live tools come first
+
+- A tool can carry `newUntil` (a date) in `src/tools.ts`. Until then it gets a "New" badge on its card and a "Just launched" link at the top of the homepage. Set it about two months after launch; nothing else needs changing when it expires.
+- The tool list shows new tools first, then other live tools, then coming soon. Within each group the registry order is kept. Tests cover the ordering.
+- QR is new until 31 Jan 2027.
