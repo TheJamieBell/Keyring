@@ -81,3 +81,7 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - Titles lead with what competitors don't claim: "Free Encrypted Bill Splitter for Groups, No Account", "Free Private Online Tools, No Account Needed", "Free QR Code Generator: Never Expires, No Tracking".
 - QR guides and `/qr/wifi` added. Guides are tool-aware (`tool` in `scripts/guides.json`); `/qr/wifi` is generated from `qr/index.html` (edit that, not the copy).
 - Plan and status: `docs/seo-plan.md`.
+
+## 2 Dec 2026: /privacy is its own page
+
+`/privacy` used to be served the Split page's HTML, so search engines saw Split's canonical URL, title and FAQ markup on it. It now has its own `privacy/index.html` (own canonical, title and description, no Split structured data) that loads the same app, which renders the privacy screen. It's a plain static page, so the Worker no longer handles it. Also gave `/stats` a canonical URL and a fuller title and description, and kept every guide title under 65 characters so Google doesn't cut them off.

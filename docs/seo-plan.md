@@ -21,3 +21,7 @@ Notes:
 - Google's 2026 guidance: AI Overviews and AI Mode use normal ranking; llms.txt and AI-specific rewrites aren't needed. Keep llms.txt (harmless) but don't invest in it.
 - Each guide needs its own worked example and edge cases; near-duplicate templated pages risk the scaled-content policy.
 - Keyword clusters and target pages: `docs/seo-keywords.md`.
+
+## Ideas
+
+- **Questions into guides (logged 2 Dec 2026).** Add a "Have a question we haven't answered?" link under each FAQ that goes to the Tally form (never a question box on the site: that would mean storing what people type). Turn the best real questions, plus Search Console queries, into FAQ entries or proper guides with worked examples. Internal links between guides help crawling but are not backlinks; trust has to come from other sites.

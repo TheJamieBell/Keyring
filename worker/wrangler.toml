@@ -9,7 +9,7 @@ enabled = false
 
 # The website: Vite builds it into dist/, Cloudflare serves it as static files.
 # Only the paths in run_worker_first run Worker code: the API, plus group
-# links and the privacy page, which are handed the Split app's page.
+# links, which are handed the Split app's page.
 # Everything else is a plain static file.
 [assets]
 directory = "../dist"
@@ -17,7 +17,7 @@ binding = "ASSETS"
 not_found_handling = "404-page"
 # Pages live at /split, /guides/..., /stats (no trailing slash), matching canonical URLs.
 html_handling = "drop-trailing-slash"
-run_worker_first = ["/api/*", "/g/*", "/privacy"]
+run_worker_first = ["/api/*", "/g/*"]
 
 [vars]
 # The site and API share one address, so cross-site requests are only needed for local dev.

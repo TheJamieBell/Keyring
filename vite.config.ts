@@ -6,14 +6,16 @@ const splitAppPaths = (): Plugin => ({
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
       const path = (req.url ?? '').split('?')[0]!;
-      if (path === '/split' || path === '/privacy' || path.startsWith('/g/')) req.url = '/split/index.html';
+      if (path === '/privacy') req.url = '/privacy/index.html';
+      else if (path === '/split' || path.startsWith('/g/')) req.url = '/split/index.html';
       next();
     });
   },
   configurePreviewServer(server) {
     server.middlewares.use((req, _res, next) => {
       const path = (req.url ?? '').split('?')[0]!;
-      if (path === '/split' || path === '/privacy' || path.startsWith('/g/')) req.url = '/split/index.html';
+      if (path === '/privacy') req.url = '/privacy/index.html';
+      else if (path === '/split' || path.startsWith('/g/')) req.url = '/split/index.html';
       next();
     });
   },
@@ -35,6 +37,7 @@ export default defineConfig({
         split: resolve(__dirname, 'split/index.html'),
         notFound: resolve(__dirname, '404.html'),
         stats: resolve(__dirname, 'stats/index.html'),
+        privacy: resolve(__dirname, 'privacy/index.html'),
         qr: resolve(__dirname, 'qr/index.html'),
         qrWifi: resolve(__dirname, 'qr/wifi/index.html'),
         ...guideInputs,
