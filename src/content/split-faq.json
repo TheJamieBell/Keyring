@@ -1,0 +1,10 @@
+[
+  { "q": "Do my friends need to download an app or make an account?", "a": "No. You share one link in the group chat. Each person opens it in their browser and taps their name. That's it: no app, no email, no password." },
+  { "q": "Is Keyring Split free?", "a": "Yes. Creating groups, adding costs, settling up and the wrap-up summary are free for good. There are no ads, and we never sell data. We don't have any to sell." },
+  { "q": "Can you see what we spend?", "a": "No. Your group is encrypted on your phone before it's saved, and the key is the part of your link after the # sign, which browsers never send to our server. We only ever store scrambled data we can't read." },
+  { "q": "How does it work out who owes who?", "a": "Everyone adds what they paid and who it was for. Keyring adds up each person's share to the penny, then works out the fewest bank transfers that settle everyone. Each person sees their own next step, like \"Pay Sam £46\", and can tap \"How we got this\" to see the sums." },
+  { "q": "What if someone joins the group later?", "a": "They tap \"I'm not on the list\" and add their name. Costs split with everyone include them automatically. Costs you split between named people stay with those people." },
+  { "q": "What happens if I lose the link?", "a": "The link is the key, so nobody can recover it, including us. Keep it in your group chat. Your phone also remembers the groups you've opened under \"Your groups\"." },
+  { "q": "How long is a group kept?", "a": "Until whoever started it ends it, which deletes it straight away, or until nobody has touched it for 30 days, when it deletes itself." },
+  { "q": "Does it move money?", "a": "No. You pay each other however you normally do, such as a bank transfer or cash, then tap \"I've paid\" so everyone's balance updates." }
+]

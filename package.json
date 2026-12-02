@@ -1,0 +1,30 @@
+{
+  "name": "keyring",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build-guides.mjs && tsc --noEmit && vite build",
+    "guides": "node scripts/build-guides.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "worker:dev": "wrangler dev --config worker/wrangler.toml",
+    "worker:deploy": "wrangler deploy --config worker/wrangler.toml"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20250924.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.1",
+    "vitest": "3.2.4",
+    "wrangler": "4.40.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.2.5",
+    "@fontsource-variable/dm-sans": "5.2.8",
+    "@fontsource-variable/figtree": "5.2.5",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4"
+  },
+  "license": "AGPL-3.0-or-later"
+}

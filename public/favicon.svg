@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Square Keyring icon: the smiling key on a brass tile. Square because search engines require 1:1. -->
+  <rect width="64" height="64" rx="14" fill="#ffc93c"/>
+  <g transform="translate(14.5 5) scale(0.3375)" stroke="#1b1a17" stroke-linejoin="round">
+    <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="#fffbf3" stroke-width="9"/>
+    <circle cx="60" cy="54" r="42" fill="#fffbf3" stroke-width="9"/>
+    <circle cx="60" cy="22" r="7" fill="#ffc93c" stroke-width="6"/>
+    <circle cx="45" cy="54" r="7.5" fill="#1b1a17" stroke="none"/>
+    <circle cx="75" cy="54" r="7.5" fill="#1b1a17" stroke="none"/>
+    <path d="M42 70 Q60 86 78 69" fill="none" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

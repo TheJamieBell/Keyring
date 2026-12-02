@@ -1,0 +1,52 @@
+name = "keyring-sync"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# No request logs are kept. Leave observability off.
+[observability]
+enabled = false
+
+# The website: Vite builds it into dist/, Cloudflare serves it as static files.
+# Only the paths in run_worker_first run Worker code: the API, plus group
+# links and the privacy page, which are handed the Split app's page.
+# Everything else is a plain static file.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# Pages live at /split, /guides/..., /stats (no trailing slash), matching canonical URLs.
+html_handling = "drop-trailing-slash"
+run_worker_first = ["/api/*", "/g/*", "/privacy"]
+
+[vars]
+# The site and API share one address, so cross-site requests are only needed for local dev.
+ALLOWED_ORIGINS = "http://localhost:5173"
+
+# Workers KV namespace "BLOBS" (encrypted groups only).
+[[kv_namespaces]]
+binding = "BLOBS"
+id = "48f81f18c19e4f72a778df9737bb4431"
+
+# Workers rate limiting: 30 writes per minute per IP. Counters live in memory, not in KV.
+[[ratelimits]]
+name = "WRITE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+# Analytics beacons: 120 per minute per IP, separate from saves.
+[[ratelimits]]
+name = "EVENT_LIMITER"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+# Anonymous daily totals (event name + count per day). See worker/src/stats.ts.
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Stats"]
+
+# The totals are public at keyring.site/stats (no key needed).

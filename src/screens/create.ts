@@ -1,0 +1,205 @@
+/**
+ * Homepage = create a group. One big question, then emoji, colour and people.
+ * Ends with the sealing moment and the link to share.
+ */
+import { GROUP_COLOURS, GROUP_EMOJI, MAX_MEMBERS, setGroupColour } from '../config';
+import { SCHEMA_VERSION, type Group, type Member } from '../core/model';
+import { newId } from '../core/ops';
+import { saveGroup, savedGroups } from '../device';
+import { GroupSession } from '../sync/session';
+import { h, replace } from '../ui/dom';
+import { footer, topbar } from './common';
+import FAQ from '../content/split-faq.json';
+import GUIDES from '../../scripts/guides.json';
+import { groupSizeBucket } from '../analytics/events';
+import { track, trackOnce } from '../analytics/track';
+
+export function renderCreate(root: HTMLElement, go: (path: string, state?: unknown) => void) {
+  trackOnce('split_create_view');
+  let emoji = GROUP_EMOJI[0]!;
+  let colour: string = GROUP_COLOURS[0][0];
+  const others: string[] = [];
+  setGroupColour(colour);
+
+  const nameInput = h('input', { class: 'input input--quick', id: 'group-name', type: 'text', placeholder: 'Lisbon weekend', maxlength: 60, autocomplete: 'off', required: true });
+  const youInput = h('input', { class: 'input', id: 'your-name', type: 'text', placeholder: 'Your name', maxlength: 30, autocomplete: 'off', required: true });
+  const personInput = h('input', { class: 'input', id: 'person-name', type: 'text', placeholder: 'Add a name', maxlength: 30, autocomplete: 'off', enterkeyhint: 'enter' });
+  const peopleList = h('div', { class: 'people', 'aria-live': 'polite' });
+  const error = h('p', { class: 'error-text', role: 'alert' });
+  const submit = h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'submit' }, 'Seal it');
+
+  const emojiPicker = h('div', { class: 'picker', role: 'group', 'aria-label': 'Emoji' });
+  const drawEmoji = () =>
+    replace(
+      emojiPicker,
+      GROUP_EMOJI.map((e) =>
+        h('button', { type: 'button', class: 'emoji-btn', 'aria-pressed': String(e === emoji), 'aria-label': e, onclick: () => { emoji = e; drawEmoji(); } }, e),
+      ),
+    );
+  drawEmoji();
+
+  const colourPicker = h('div', { class: 'picker', role: 'group', 'aria-label': 'Colour' });
+  const drawColours = () =>
+    replace(
+      colourPicker,
+      GROUP_COLOURS.map(([key, label]) =>
+        h('button', {
+          type: 'button', class: 'swatch', '--c': `var(--${key})`, 'aria-label': label, title: label, 'aria-pressed': String(key === colour),
+          onclick: () => { colour = key; setGroupColour(key); drawColours(); },
+        }),
+      ),
+    );
+  drawColours();
+
+  const drawPeople = () =>
+    replace(
+      peopleList,
+      others.map((n, i) =>
+        h('span', { class: 'person-chip pop-in' }, n, h('button', { type: 'button', 'aria-label': `Remove ${n}`, onclick: () => { others.splice(i, 1); drawPeople(); } }, '✕')),
+      ),
+    );
+
+  const addPerson = () => {
+    const n = personInput.value.trim();
+    if (!n) return;
+    const all = [youInput.value.trim(), ...others].map((x) => x.toLowerCase());
+    if (all.includes(n.toLowerCase())) {
+      error.textContent = `${n} is already on the list. Add a surname initial to tell them apart.`;
+      return;
+    }
+    if (others.length + 1 >= MAX_MEMBERS) {
+      error.textContent = `Groups can have up to ${MAX_MEMBERS} people.`;
+      return;
+    }
+    error.textContent = '';
+    others.push(n);
+    personInput.value = '';
+    drawPeople();
+    personInput.focus();
+  };
+  personInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addPerson();
+    }
+  });
+
+  const form = h(
+    'form',
+    { class: 'stack create', novalidate: true },
+    h('label', { for: 'group-name' }, h('h1', null, 'What are we splitting?')),
+    h('p', { class: 'lede' }, 'A free, end-to-end encrypted bill splitter for groups. Share one link, everyone taps their name, no accounts. It deletes itself after 30 days.'),
+    nameInput,
+    h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'your-name' }, "Who's in? Start with you"), youInput),
+    h(
+      'div',
+      { class: 'field' },
+      h('label', { class: 'sr-only', for: 'person-name' }, 'Add a person'),
+      h('div', { class: 'add-person' }, personInput, h('button', { type: 'button', class: 'btn', onclick: addPerson }, 'Add')),
+      peopleList,
+      h('span', { class: 'field__hint' }, 'Names are just labels. Nobody needs an account or an email. You can add more people later.'),
+    ),
+    h(
+      'details',
+      { class: 'fold' },
+      h('summary', null, h('span', null, 'Make it yours'), h('span', { class: 'small muted' }, 'Emoji and colour')),
+      h('div', { class: 'stack', style: { paddingTop: 'var(--s3)' } },
+        h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Pick an emoji'), emojiPicker),
+        h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'And a colour'), colourPicker),
+      ),
+    ),
+    error,
+    h(
+      'div',
+      { class: 'keynote' },
+      h('span', { 'aria-hidden': 'true' }, '🔑'),
+      h('span', null, "Your group is locked with a key that lives only in the link you share. Lose the link and the data can't be recovered, not even by us."),
+    ),
+    submit,
+  );
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    addPerson();
+    const name = nameInput.value.trim();
+    const you = youInput.value.trim();
+    if (!name) return fail('Give your group a name first.', nameInput);
+    if (!you) return fail('Add your own name so the group knows who you are.', youInput);
+    if (others.length === 0) return fail('Add at least one other person to split with.', personInput);
+
+    submit.disabled = true;
+    submit.textContent = 'Sealing…';
+    const now = Date.now();
+    const me: Member = { id: newId(), name: you, joinedAt: now };
+    const group: Group = {
+      schema: SCHEMA_VERSION, name, emoji, colour, currency: 'GBP', createdAt: now,
+      members: [me, ...others.map((n) => ({ id: newId(), name: n }))],
+      expenses: [], settlements: [],
+      activity: [{ id: newId(), at: now, by: me.id, t: 'created' }],
+    };
+    try {
+      const { session, ownerToken } = await GroupSession.create(group);
+      saveGroup({ id: session.id, key: session.key, name, emoji, colour, me: me.id, ownerToken, lastSeenAt: Date.now(), openedAt: Date.now() });
+      track(groupSizeBucket(group.members.length));
+      go(`/g/${session.id}#${session.key}`, { justCreated: true, session });
+    } catch {
+      submit.disabled = false;
+      submit.textContent = 'Seal it';
+      fail("Couldn't reach the server. Check your connection and try again.");
+    }
+  });
+
+  function fail(msg: string, focus?: HTMLElement) {
+    track('create_error');
+    error.textContent = msg;
+    // On a phone the problem may be off screen: bring the field (or the message) into view.
+    (focus ?? error).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    focus?.focus({ preventScroll: true });
+  }
+
+  const mine = savedGroups().filter((g) => g.key);
+  const recent = mine.length
+    ? h(
+        'section',
+        { class: 'section' },
+        h('h2', null, 'Your groups'),
+        h(
+          'div',
+          { class: 'rows' },
+          mine.map((g) =>
+            h(
+              'a',
+              { class: 'row', href: `/g/${g.id}#${g.key}`, style: { textDecoration: 'none' } },
+              h('span', { class: 'row__icon', style: { background: `var(--${g.colour})` } }, g.emoji || '•'),
+              h('span', { class: 'row__main' }, h('span', { class: 'row__title' }, g.name || 'Unnamed group'), h('span', { class: 'row__sub' }, g.ownerToken ? 'You started this' : 'Joined on this device')),
+              h('span', { 'aria-hidden': 'true' }, '→'),
+            ),
+          ),
+        ),
+        h('p', { class: 'small muted' }, 'Remembered on this device only.'),
+      )
+    : null;
+
+  // Plain-English explainer and FAQ: useful for first-time visitors, and what search engines read.
+  const about = h(
+    'section',
+    { class: 'about stack', 'aria-labelledby': 'about-title' },
+    h('h2', { id: 'about-title' }, 'How Keyring Split works'),
+    h(
+      'ol',
+      { class: 'about__steps' },
+      h('li', null, h('b', null, 'Make a group. '), 'Name it and add everyone. Takes a minute.'),
+      h('li', null, h('b', null, 'Share one link. '), 'Post it in the group chat. Everyone taps their name. No app, no sign-up.'),
+      h('li', null, h('b', null, 'Add what you paid. '), 'Type "48 dinner, everyone except Jo" or use the form.'),
+      h('li', null, h('b', null, 'Settle up. '), 'Each person sees who to pay, in the fewest transfers.'),
+    ),
+    h('h2', null, 'Questions'),
+    h('div', { class: 'stack' }, FAQ.map((f) => h('details', { class: 'fold' }, h('summary', null, h('span', null, f.q)), h('p', { class: 'muted', style: { paddingBottom: 'var(--s3)' } }, f.a)))),
+    h('h2', null, 'Guides'),
+    h('ul', { class: 'about__guides' }, GUIDES.filter((g) => g.tool === 'split').map((g) => h('li', null, h('a', { href: `/guides/${g.slug}` }, g.title)))),
+  );
+
+  // Coming back? Your groups come first; starting a new one sits below.
+  replace(root, h('main', { class: 'page' }, topbar(), recent, recent ? h('hr', { class: 'rule' }) : null, form, about, footer()));
+  if (!recent) nameInput.focus({ preventScroll: true });
+}

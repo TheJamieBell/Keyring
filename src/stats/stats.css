@@ -1,0 +1,57 @@
+/* Keyring stats dashboard. Builds on the homepage tokens in home.css. */
+:root { --bar: #a86f00; --bar-2: #d9a21a; --grid: #ddd3c0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bar: #ffc93c; --bar-2: #b8891a; --grid: #3a332a; } }
+:root[data-theme='dark'] { --bar: #ffc93c; --bar-2: #b8891a; --grid: #3a332a; }
+
+.site-header .logo { margin-right: 12px; }
+.stats { display: grid; gap: 28px; padding-block: 8px 64px; }
+.stats h1 { font-size: clamp(2rem, 6vw, 3rem); }
+.stats h2 { font-size: 1.5rem; }
+.stats__bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; border: var(--b) solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { border: 0; background: var(--card); color: var(--ink); font: 700 0.9375rem var(--font-body); padding: 0 16px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.note { color: var(--muted-2); font-size: 0.9375rem; max-width: 70ch; }
+
+.tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); }
+.tile { background: var(--card); border: var(--b) solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 4px; box-shadow: 4px 4px 0 var(--shadow); }
+.tile__k { font-weight: 700; font-size: 0.875rem; color: var(--muted); }
+.tile__v { font: 800 2.25rem/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tile__d { font-size: 0.8125rem; font-weight: 700; color: var(--muted-2); }
+
+.panels { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); align-items: start; }
+.panel { background: var(--card); border: var(--b) solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.panel h3 { font-size: 1.125rem; }
+.panel__sub { font-size: 0.875rem; color: var(--muted-2); }
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 600 11px var(--font-body); fill: var(--muted-2); }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .bar { fill: var(--bar); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover + .bar, .chart .bar.is-hot { fill: var(--bar-2); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font: 700 0.8125rem var(--font-body); padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); }
+
+.hbars { display: grid; gap: 8px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 11rem) 1fr auto; gap: 10px; align-items: center; font-size: 0.9375rem; }
+.hbar__label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar__track { height: 14px; background: var(--paper-2); border-radius: 4px; overflow: hidden; }
+.hbar__fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hbar__n { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.hbar__pct { color: var(--muted-2); font-weight: 600; font-size: 0.8125rem; }
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.table th, .table td { text-align: left; padding: 8px 10px; border-top: 1px dashed var(--muted-2); vertical-align: top; }
+.table thead th { border-top: 0; font-size: 0.8125rem; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.table code { font-size: 0.8125rem; color: var(--muted-2); }
+
+.login { max-width: 460px; display: grid; gap: 12px; }
+.login input { width: 100%; min-height: 52px; padding: 0 16px; border: var(--b) solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 1rem var(--font-body); }
+.error { color: #b3361b; font-weight: 700; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .error { color: #ff9a80; } }
+
+.me { grid-template-columns: minmax(0, 1fr); }
+.me .btn { justify-self: start; }

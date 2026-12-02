@@ -1,0 +1,84 @@
+/**
+ * How privacy works, and how to check it yourself.
+ * Plain English first, then checks anyone can run, then the technical detail.
+ */
+import { SOURCE_URL } from '../config';
+import { h, replace } from '../ui/dom';
+import { footer, topbar } from './common';
+
+export function renderPrivacy(root: HTMLElement) {
+  document.title = 'How Keyring keeps your data private, and how to check · Keyring';
+  const step = (title: string, ...body: (string | Node)[]) => h('li', null, h('b', null, title), ' ', ...body);
+  const code = (s: string) => h('code', null, s);
+
+  replace(
+    root,
+    h(
+      'main',
+      { class: 'page' },
+      topbar(),
+      h(
+        'article',
+        { class: 'prose' },
+        h('h1', null, 'A locked box, and you hold the key'),
+        h('p', { class: 'lede' }, "Keyring has no accounts, no emails and no cookies. Split groups are encrypted on your phone before they're saved, and QR codes never leave your device. Here's exactly how, and how to check it yourself."),
+
+        h('h2', null, 'Keyring Split'),
+        h('h3', null, 'The link is the key'),
+        h('p', null, 'When you start a group, your phone makes a long random key. It goes in the link you share, after the # sign. Browsers never send the part after # to a server, so we never see it.'),
+        h('h3', null, 'We only store a locked box'),
+        h('p', null, "Your phone locks the whole group (names, costs, payments, everything) with that key before it's sent. We store the locked box and nothing else: no names, no amounts, no IP addresses, no request logs. We can't open it."),
+        h('h3', null, 'Nothing left behind'),
+        h(
+          'ul',
+          null,
+          h('li', null, 'Whoever starts the group can end it. That deletes it from our server immediately.'),
+          h('li', null, 'Groups nobody touches for 30 days delete themselves.'),
+          h('li', null, "Your phone remembers which groups you're in, on this device only. You can forget a group at any time."),
+        ),
+        h('h3', null, 'What that means for you'),
+        h('p', null, "Lose every copy of the link and the group can't be recovered, not even by us. Anyone you give the link to can open the group, so share it only with the people you're splitting with."),
+
+        h('h2', null, 'Keyring QR'),
+        h('p', null, 'QR codes are made in your browser. What you type, including Wi-Fi passwords, is never sent anywhere. The codes are static: your link goes straight into the pattern, so nothing passes through us and nothing can switch a code off or count its scans.'),
+
+        h('h2', null, 'Check it yourself'),
+        h('p', null, "You don't have to take our word for any of this."),
+        h(
+          'ol',
+          null,
+          step('QR, offline:', 'open ', h('a', { href: '/qr' }, 'keyring.site/qr'), ', then turn on airplane mode and make a code. It still works, because nothing is sent.'),
+          step(
+            'Split, in your browser:',
+            "on a computer, open a group and your browser's developer tools (usually F12), then the Network tab. Add a cost and click the request to ",
+            code('/api/blob/…'),
+            '. You\'ll see only ',
+            code('ciphertext'),
+            ": scrambled text, with none of your names or amounts in it. The address never includes the part of your link after #.",
+          ),
+          SOURCE_URL
+            ? step('Read the code:', 'everything that runs on this site is public at ', h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'GitHub'), ', including the encryption and the tests that pin it down.')
+            : null,
+        ),
+
+        h('h2', null, 'What we count'),
+        h('p', null, 'We keep plain daily totals of what happens, like "12 costs added today" or "3 groups created". Each one is just the name of the action and a number. No group, person, phone, page address or IP address is attached, and nothing from inside your group is ever sent.'),
+        h('p', null, 'On the homepage we also count "I want this" taps and how often a search finds nothing, so we know what to build next. What you type in the search box never leaves your device.'),
+        h('p', null, 'If your browser sends Do Not Track or Global Privacy Control, we count nothing at all. ', h('a', { href: '/stats' }, 'The totals are public'), '.'),
+        h('p', null, "Separately, Cloudflare Web Analytics counts visits to the homepage and guides. It uses no cookies and doesn't track you across sites. It isn't loaded on Split or QR pages at all."),
+
+        h('h2', null, 'The technical detail'),
+        h(
+          'ul',
+          null,
+          h('li', null, 'Group links hold a 128-bit random group ID and a 256-bit random key, made with your browser\'s Web Crypto.'),
+          h('li', null, 'Two keys are derived from the link key with HKDF-SHA-256: one for AES-256-GCM encryption, one to prove you may save changes.'),
+          h('li', null, 'Every save is encrypted with a fresh random IV, padded to the nearest 1 KiB so its exact size doesn\'t leak, and bound to its group ID.'),
+          h('li', null, 'The server keeps only the ciphertext, a revision number and SHA-256 hashes of the write token and of an owner token that only the creator\'s phone holds.'),
+          h('li', null, 'Cloudflare hosts the site, so like any web host it handles the network traffic. It never sees the key or the contents.'),
+        ),
+      ),
+      footer(),
+    ),
+  );
+}

@@ -1,0 +1,43 @@
+# Keyring
+
+> Keyring (https://keyring.site) is a growing set of free, privacy-first everyday tools that work without sign-ups, emails or accounts. Promise: no sign-up, nothing we can read, nothing left behind.
+
+## Keyring Split (live)
+
+Keyring Split (https://keyring.site/split) is a free group expense splitter for trips, house shares, stag and hen dos, ski trips, societies and nights out.
+
+- Joining takes one tap: the organiser shares one link, and each person opens it and taps their name. No app, no account, no email.
+- Costs can be typed naturally, e.g. "48 dinner, everyone except Jo".
+- It works out each person's share to the penny and the fewest transfers that settle everyone. Each person sees their own next step and how it was worked out.
+- End-to-end encrypted: the group is encrypted in the browser (AES-GCM) and the key is in the link's # fragment, which is never sent to the server. The server stores only ciphertext.
+- Groups delete themselves after 30 days untouched; the organiser can delete a group instantly.
+- Free, no ads, no cookies. Anonymous usage totals are public at https://keyring.site/stats
+- Not yet supported: multiple currencies, receipt scanning, itemised bills.
+
+## Keyring QR (live)
+
+Keyring QR (https://keyring.site/qr) makes free QR codes for links, Wi-Fi and text.
+
+- Static codes: the link goes straight into the code, so it never expires and can't be switched off. No redirect, no scan tracking.
+- Made entirely in the browser; what people type (including Wi-Fi passwords) never leaves their device.
+- Colours and square styles, with a built-in check that the code scans before download. PNG and SVG downloads.
+- Trade-offs: the destination can't be changed after printing, and there are no scan counts.
+- Wi-Fi QR codes (guests join without typing the password): https://keyring.site/qr/wifi
+
+## Guides
+
+- [How to split holiday costs with friends](https://keyring.site/guides/split-holiday-costs)
+- [How to split bills with housemates](https://keyring.site/guides/split-bills-with-housemates)
+- [How to split stag and hen do costs](https://keyring.site/guides/split-stag-and-hen-do-costs)
+- [How to split ski trip costs](https://keyring.site/guides/split-ski-trip-costs)
+- [A Splitwise alternative with no sign-up](https://keyring.site/guides/splitwise-alternative-no-sign-up)
+- [Why did my QR code stop working?](https://keyring.site/guides/why-did-my-qr-code-stop-working)
+- [Static vs dynamic QR codes: which ones stop working?](https://keyring.site/guides/static-vs-dynamic-qr-codes)
+
+## Coming soon
+
+CV builder, PDF tools, image converter, photo privacy, invoice maker, Secret Santa. All designed to run on the user's device where possible.
+
+## More
+
+- Privacy: https://keyring.site/privacy

@@ -1,0 +1,386 @@
+[
+  {
+    "slug": "split-holiday-costs",
+    "title": "How to split holiday costs with friends",
+    "metaTitle": "How to split holiday costs with friends (no app needed) · Keyring",
+    "description": "A simple way to split villa, flights, car hire and food costs on a group holiday, so everyone pays their fair share without spreadsheets or an app.",
+    "colour": "sky",
+    "intro": "Group holidays go wrong over money more often than anything else. One person books the villa, another pays for the car, someone else does the big shop, and by the last night nobody knows who owes what. Here's a simple way to keep it fair.",
+    "steps": [
+      [
+        "Start the group before you go",
+        "Create a group with everyone's name and share the link in the holiday chat. Nobody needs an account, so even the friend who never downloads anything can join in one tap."
+      ],
+      [
+        "Everyone adds what they paid, when they pay it",
+        "Whoever books or buys adds it straight away: \"960 villa\", \"240 car hire\", \"120 big shop\". It takes ten seconds and saves a long evening of receipts later."
+      ],
+      [
+        "Leave people out of costs they didn't share",
+        "Not everyone went on the boat trip? Type \"85 boat trip, everyone except Jo\" and Jo isn't charged."
+      ],
+      [
+        "Settle up in as few transfers as possible",
+        "At the end, Keyring works out the fewest payments that square everyone up. Each person sees exactly who to pay and how much."
+      ]
+    ],
+    "exampleTitle": "Example: four friends in Portugal",
+    "example": [
+      "Sam paid the villa: £960",
+      "Priya paid car hire: £240",
+      "Jo paid the big shop: £120",
+      "Total £1,320, so each person's share is £330."
+    ],
+    "exampleResult": "Instead of six back-and-forth payments, it settles in three: Alex pays Sam £330, Jo pays Sam £210 and Priya pays Sam £90.",
+    "tips": [
+      "Add costs on the day. Memories fade fast after a few drinks.",
+      "Put the flights in too, even if everyone booked their own. Just split them with the person who paid.",
+      "Use the wrap-up summary to post the final transfers in the group chat, so there's no debate."
+    ],
+    "faq": [
+      [
+        "Should we split everything equally?",
+        "Shared things like the villa and car usually are. For things only some people did, leave the others out of that cost, and the maths stays fair."
+      ],
+      [
+        "What if someone pays more than their share upfront?",
+        "That's normal. Keyring tracks who paid and who owes, so whoever paid upfront gets paid back at the end."
+      ],
+      [
+        "Can people add costs from their own phones?",
+        "Yes. Everyone opens the same link and adds what they paid, so nobody has to be the group accountant."
+      ]
+    ],
+    "tool": "split"
+  },
+  {
+    "slug": "split-bills-with-housemates",
+    "title": "How to split bills with housemates",
+    "metaTitle": "How to split bills with housemates fairly · Keyring",
+    "description": "A fair, low-effort way to split energy, broadband, council tax and shared shopping in a house share, without anyone chasing anyone.",
+    "colour": "mint",
+    "intro": "In a house share, the bills land on whoever's name is on the account, and then the chasing starts. A shared list everyone can add to, with balances that work themselves out, takes the awkwardness out of it.",
+    "steps": [
+      [
+        "Make one group for the house",
+        "Add every housemate's name and pin the link in your house chat. Nobody needs to sign up."
+      ],
+      [
+        "Add each bill when it's paid",
+        "Energy, broadband, council tax, cleaning stuff, the shared shop. Whoever paid adds it, and everyone sees it straight away."
+      ],
+      [
+        "Split by who actually shares it",
+        "If one housemate is away for the month, or doesn't use the streaming service, leave them out of that cost."
+      ],
+      [
+        "Square up once a month",
+        "Everyone pays the one or two transfers Keyring shows them, taps \"I've paid\", and you start the next month clean."
+      ]
+    ],
+    "exampleTitle": "Example: a three-person house, one month",
+    "example": [
+      "Ana paid energy: £180",
+      "Ben paid broadband: £36",
+      "Cal paid council tax: £150",
+      "Total £366, so each housemate's share is £122."
+    ],
+    "exampleResult": "Two payments sort the month: Ben pays Ana £58 and Ben pays Cal £28.",
+    "tips": [
+      "Agree a settle-up day, like the 1st of each month.",
+      "Add the shared shop as it happens rather than saving receipts.",
+      "When someone moves out, settle up and start a fresh group with the new housemate."
+    ],
+    "faq": [
+      [
+        "What about someone with a bigger room?",
+        "If your house splits rent unevenly, keep rent outside the group and use Keyring for the shared bills that are split evenly."
+      ],
+      [
+        "Can a new housemate join halfway through?",
+        "Yes. They add themselves from the link. Costs split with everyone include them from then on, so it's cleanest to add them at the start of a month."
+      ],
+      [
+        "Do we all need to be on the same phone type?",
+        "No. It works in any phone or computer browser."
+      ]
+    ],
+    "tool": "split"
+  },
+  {
+    "slug": "split-stag-and-hen-do-costs",
+    "title": "How to split stag and hen do costs",
+    "metaTitle": "How to split stag do and hen do costs (and cover the groom or bride) · Keyring",
+    "description": "How to split accommodation, activities and drinks on a stag or hen do, including covering the groom or bride, without a spreadsheet.",
+    "colour": "coral",
+    "intro": "Stag and hen dos are big groups, lots of costs, and the usual rule that the groom or bride doesn't pay. The organiser normally ends up out of pocket and chasing ten people. It doesn't have to work like that.",
+    "steps": [
+      [
+        "Create the group and share it early",
+        "Add everyone going and post the link in the group chat when the date is set. With no app or sign-up, even the friend you never hear from can join."
+      ],
+      [
+        "Leave the groom or bride out of the costs they don't pay for",
+        "Type \"600 activities, everyone except Tom\" and the cost is shared between everyone else. Do the same for their share of the accommodation."
+      ],
+      [
+        "Let everyone add their own costs",
+        "Whoever gets a round or pays the taxi adds it there and then, so the organiser isn't left keeping track of it all."
+      ],
+      [
+        "Settle up the week after",
+        "Keyring works out the fewest transfers. Everyone sees who to pay, and the organiser finally gets their money back."
+      ]
+    ],
+    "exampleTitle": "Example: ten going, the groom goes free",
+    "example": [
+      "The organiser paid £600 for activities, split between everyone except the groom.",
+      "That's nine people, so £66.67 each for six of them and £66.66 for three, adding up to exactly £600."
+    ],
+    "exampleResult": "Keyring handles the odd pennies for you, and rotates who pays the extra penny so it isn't always the same person.",
+    "tips": [
+      "Ask for deposits by adding them as payments to the organiser.",
+      "Use \"Remind\" to send a friendly nudge with the exact amount.",
+      "Post the wrap-up summary in the chat once everyone's paid."
+    ],
+    "faq": [
+      [
+        "How do we cover the groom or bride?",
+        "Leave them out of any cost they're not paying for. Their share is spread across everyone else automatically."
+      ],
+      [
+        "Can people pay in instalments?",
+        "Yes. Record each part payment and Keyring shows what's still owed."
+      ],
+      [
+        "What if plans change and an activity is cancelled?",
+        "Delete or edit the cost. Everyone's balance updates straight away, and the change shows in the activity list so nobody's surprised."
+      ]
+    ],
+    "tool": "split"
+  },
+  {
+    "slug": "split-ski-trip-costs",
+    "title": "How to split ski trip costs",
+    "metaTitle": "How to split ski trip costs: chalet, lift passes and hire · Keyring",
+    "description": "How to split a chalet, lift passes, equipment hire and food on a group ski trip, when not everyone skis or hires the same kit.",
+    "colour": "lilac",
+    "intro": "Ski trips are expensive and uneven. Some people ski, some board, some don't hire anything, and the chalet was booked on one person's card months ago. Here's how to keep it fair.",
+    "steps": [
+      [
+        "One group for the whole trip",
+        "Add everyone and share the link before you travel, so the chalet deposit goes in on day one."
+      ],
+      [
+        "Split kit and passes by who used them",
+        "Type \"120 ski hire everyone but Kemi\" when Kemi brought her own board, or \"45.90 fondue for Dev and Ed\" for a meal only two people had."
+      ],
+      [
+        "Add the big shop and meals out as you go",
+        "Whoever pays adds it from their own phone. No receipts to collect."
+      ],
+      [
+        "Settle up on the drive home",
+        "Each person sees their one or two transfers. Tap \"I've paid\" and you're done."
+      ]
+    ],
+    "exampleTitle": "Example: six friends in a chalet",
+    "example": [
+      "The chalet was £2,400, split six ways: £400 each.",
+      "Ski hire was £120 for everyone except Kemi, who brought her own kit: £24 each for five people.",
+      "Lift passes went in per person, split only with whoever they were for."
+    ],
+    "exampleResult": "Everyone pays exactly for what they used, and the totals settle in as few transfers as possible.",
+    "tips": [
+      "Put the chalet deposit in as soon as it's paid.",
+      "Bought lift passes on one card? Add one cost per pass type and pick who each is for.",
+      "Use \"How we got this\" if anyone queries their total."
+    ],
+    "faq": [
+      [
+        "Can we split costs between just some people?",
+        "Yes. Name them (\"for Dev and Ed\") or exclude people (\"everyone except Kemi\")."
+      ],
+      [
+        "What about different currencies?",
+        "Keyring Split works in one currency per group for now. Add costs in pounds, or convert before adding."
+      ],
+      [
+        "Does it work offline in the mountains?",
+        "If you lose signal, costs you add are saved when you're back online. Keep the page open until it says it's saved."
+      ]
+    ],
+    "tool": "split"
+  },
+  {
+    "slug": "splitwise-alternative-no-sign-up",
+    "title": "A Splitwise alternative with no sign-up",
+    "metaTitle": "Splitwise alternative with no sign-up or app · Keyring Split",
+    "description": "Keyring Split is a free alternative to expense-splitting apps for groups who don't want everyone to download an app or make an account.",
+    "colour": "brass",
+    "intro": "Expense-splitting apps work well once everyone's set up. The hard part is getting a group of ten people to download an app and create an account before anyone can add a cost. Keyring Split skips that step.",
+    "steps": [
+      [
+        "One link instead of invites",
+        "Create a group, share the link in your chat, and each person taps their name. No app store, no email, no password."
+      ],
+      [
+        "Type costs the way you'd say them",
+        "\"48 dinner, everyone except Jo\" fills in the amount, what it was for and who shares it."
+      ],
+      [
+        "See your own next step",
+        "Each person sees whether they owe or are owed, who to pay, and how it was worked out."
+      ],
+      [
+        "Leave nothing behind",
+        "Groups are encrypted on your phone, and we can't read them. They delete themselves after 30 days untouched, or straight away when the organiser ends them."
+      ]
+    ],
+    "exampleTitle": "When Keyring Split is a good fit",
+    "example": [
+      "One-off trips, nights out, stag and hen dos, and society trips.",
+      "Big groups where not everyone will install an app.",
+      "Anyone who doesn't want an account or their spending stored somewhere readable."
+    ],
+    "exampleResult": "If you need multiple currencies, receipt scanning or itemised bills today, a full app may suit you better. Those are on our list, but not built yet.",
+    "tips": [
+      "Use the wrap-up summary to post the final transfers in your group chat.",
+      "Keep the link in the chat: it's the key to your group.",
+      "The organiser can end the group once everyone's paid, which deletes it for good."
+    ],
+    "faq": [
+      [
+        "Is it really free?",
+        "Yes. The core features are free for good, with no ads."
+      ],
+      [
+        "Do I lose anything by not having an account?",
+        "Your groups are remembered on your phone, and anyone with the link can open the group. If you lose every copy of the link, the group can't be recovered."
+      ],
+      [
+        "Can I move an existing group over?",
+        "Not automatically. For an ongoing group, settle up in your current app first, then start fresh in Keyring."
+      ]
+    ],
+    "tool": "split"
+  },
+  {
+    "tool": "qr",
+    "slug": "why-did-my-qr-code-stop-working",
+    "title": "Why did my QR code stop working?",
+    "metaTitle": "Why did my QR code stop working? (And how to fix it for good) · Keyring",
+    "description": "The usual reasons a QR code stops working, from a free trial ending to a broken link, and how to make a code nobody can switch off.",
+    "colour": "pink",
+    "intro": "If the QR code on your menu, poster or business card suddenly stopped working, it's usually one of a few things. The most common surprises people: the code never held your link at all.",
+    "steps": [
+      [
+        "Scan it and see where it goes",
+        "If it opens a page about a subscription, a \"code inactive\" notice or an advert, it was a dynamic code made on a free trial. It points at the QR company's server, which has stopped forwarding it to you."
+      ],
+      [
+        "Check the link itself",
+        "Open your link in a browser. If the page has moved or the website has lapsed, the code is fine but the destination is broken. Fix the page, or make a new code for the right address."
+      ],
+      [
+        "Check the print",
+        "Codes printed too small, blurry, on shiny material, or in light colours on a dark background can fail. Aim for at least 2 cm across, with dark squares on a light background."
+      ],
+      [
+        "Make a static code next time",
+        "A static code holds your link inside the pattern itself, so there's nothing in the middle to switch off. It keeps working for as long as your link does."
+      ]
+    ],
+    "exampleTitle": "How to tell if your code is static or dynamic",
+    "example": [
+      "Scan it and watch the address that opens. If it goes straight to your own website, it's static.",
+      "If it opens a short link from the QR site first (something like qr-site.com/abc123), it's dynamic.",
+      "Dynamic codes can count scans and change where they go, but only while the company keeps them switched on."
+    ],
+    "exampleResult": "If your code is dynamic and you've stopped paying, the only permanent fix is a new static code. Keyring QR only makes static codes.",
+    "tips": [
+      "Before printing a big run, scan a proof with two different phones.",
+      "Point codes at a page on a website you control. You can change that page later without reprinting.",
+      "Keep the SVG file: it prints sharp at any size."
+    ],
+    "faq": [
+      [
+        "Can I get my old dynamic code working again?",
+        "Only the company that made it can switch it back on, usually if you pay. If that's not worth it, replace it with a static code."
+      ],
+      [
+        "Do static QR codes expire?",
+        "No. The link is inside the pattern, so there's nothing to expire. It works for as long as the link does."
+      ],
+      [
+        "Can I change where a static code goes?",
+        "Not the code itself. But if it points at a page on your own website, you can change that page whenever you like."
+      ]
+    ],
+    "eyebrow": "Guide · Keyring QR",
+    "ctaHref": "/qr",
+    "ctaLabel": "Make a QR code that never expires",
+    "ctaNote": "Free, no account, made on your device.",
+    "ctaTitle": "Make a code that can't be switched off",
+    "ctaText": "Keyring QR puts your link straight into the code. No account, no tracking, and it's checked to scan before you download it."
+  },
+  {
+    "tool": "qr",
+    "slug": "static-vs-dynamic-qr-codes",
+    "title": "Static vs dynamic QR codes: which ones stop working?",
+    "metaTitle": "Static vs dynamic QR codes: which ones stop working? · Keyring",
+    "description": "The difference between static and dynamic QR codes in plain English: which can be switched off, which can be tracked, and which to use for print.",
+    "colour": "pink",
+    "intro": "There are two kinds of QR code, and once printed they look exactly the same. The difference only shows up later, usually when a code on something you've printed stops working.",
+    "steps": [
+      [
+        "Static: your link is in the pattern",
+        "The squares hold your link, Wi-Fi details or text directly. Any phone reads it with no server involved, so it can't expire, be switched off or count scans."
+      ],
+      [
+        "Dynamic: a short link is in the pattern",
+        "The squares hold the QR company's own short link, which forwards people to yours. That lets the company count scans and lets you change the destination later."
+      ],
+      [
+        "The catch with dynamic codes",
+        "Forwarding only works while the company keeps your code active. Some free trials end after a week or two, and codes made during them can stop working unless you pay."
+      ],
+      [
+        "Which one to choose",
+        "For anything printed that's hard to replace, like menus, signs, business cards or wedding invitations, a static code is the safe choice. Choose dynamic only if you need scan counts and are happy to pay for as long as the code is in use."
+      ]
+    ],
+    "exampleTitle": "Side by side",
+    "example": [
+      "Static: free for good, no tracking, works without any server, destination fixed.",
+      "Dynamic: scan counts and an editable destination, usually paid, stops working if the subscription ends.",
+      "Both look the same once printed, so check which kind a site makes before you download."
+    ],
+    "exampleResult": "Want an editable code without a subscription? Make a static code that points at a page on your own website, then change that page whenever you need to.",
+    "tips": [
+      "If a \"free\" QR site asks you to sign up before downloading, check whether it's making a dynamic code.",
+      "Codes for long links have more squares, so print them at least 2–3 cm across.",
+      "Keyring QR only makes static codes, and makes them on your device."
+    ],
+    "faq": [
+      [
+        "Are dynamic QR codes bad?",
+        "No. They're useful for campaigns where you need scan counts. Just know they depend on the provider staying paid and in business."
+      ],
+      [
+        "Can a static QR code be tracked?",
+        "Not by the code itself. If you need numbers, add a tracking tag to your own link."
+      ],
+      [
+        "Is a static QR code less safe?",
+        "No. Any QR code is only as safe as the link inside it. Always check where a code goes before entering any details."
+      ]
+    ],
+    "eyebrow": "Guide · Keyring QR",
+    "ctaHref": "/qr",
+    "ctaLabel": "Make a static QR code",
+    "ctaNote": "Free, no account, made on your device.",
+    "ctaTitle": "Make a code that keeps working",
+    "ctaText": "Keyring QR only makes static codes: your link goes straight in, nothing passes through us, and nothing can switch it off."
+  }
+]

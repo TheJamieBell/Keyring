@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyring Style Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex">
+<!--KEYRING:STYLES-->
+<link rel="stylesheet" href="/src/styles/fonts.css">
+<link rel="stylesheet" href="/src/styles/keyring.css">
+<!--/KEYRING:STYLES-->
+<style>
+/* ---------- Style-guide page layout (not part of the design system) ---------- */
+/* Layout: one reading column of labelled specimen sections under a sticky control bar. */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.sg-bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--paper);
+  border-bottom: var(--border) solid var(--line);
+}
+.sg-bar__in, .sg-main, .sg-hero__in {
+  max-width: 1040px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.sg-bar__in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); padding-block: var(--s3); }
+.sg-wordmark { display: flex; align-items: center; gap: var(--s2); font: 800 1.25rem var(--font-display); letter-spacing: -0.02em; margin-right: auto; }
+.sg-wordmark [data-mascot] { display: block; width: 26px; flex: none; }
+[data-mascot] { display: block; }
+.sg-control { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-small); font-weight: 700; }
+.sg-swatches { display: flex; gap: 6px; }
+.sg-swatch {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: var(--border-thin) solid var(--line); cursor: pointer; padding: 0;
+  background: var(--c);
+}
+.sg-swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--line); }
+.sg-seg { display: inline-flex; border: var(--border-thin) solid var(--line); border-radius: var(--radius-pill); overflow: hidden; }
+.sg-seg button { border: 0; background: transparent; color: var(--ink); font: 700 var(--t-small) var(--font-body); padding: 6px 12px; cursor: pointer; min-height: 36px; }
+.sg-seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.sg-hero { background: var(--group); color: var(--on-colour); border-bottom: var(--border) solid var(--line); transition: background var(--med); }
+.sg-hero__in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s5); padding-block: var(--s7) var(--s6); }
+.sg-hero h1 { font-size: clamp(2.5rem, 9vw, 4.5rem); }
+.sg-hero p { max-width: 52ch; margin-top: var(--s4); font-size: 1.0625rem; font-weight: 500; }
+.sg-hero .sg-mascot-hero { width: clamp(90px, 18vw, 150px); }
+.sg-hero .badge { margin-bottom: var(--s4); }
+
+.sg-main { padding-block: var(--s6) var(--s7); display: grid; gap: var(--s7); }
+.sg-section { display: grid; gap: var(--s5); min-width: 0; }
+.sg-section > header { display: grid; gap: var(--s2); max-width: 62ch; }
+.sg-section > header h2 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
+.sg-section > header p { color: var(--ink-2); }
+.sg-grid { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
+.sg-label { font: 700 var(--t-tiny) var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: var(--s2); }
+.sg-note { font-size: var(--t-small); color: var(--ink-2); }
+.sg-row { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: center; }
+
+/* Colour chips */
+.sg-colours { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+.sg-chip { border: var(--border) solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.sg-chip__fill { height: 64px; background: var(--c); border-bottom: var(--border) solid var(--line); display: flex; align-items: flex-end; padding: 6px 10px; font: 800 1.25rem var(--font-display); color: var(--t, var(--on-colour)); }
+.sg-chip__meta { padding: 8px 10px; font-size: var(--t-small); display: grid; }
+.sg-chip__meta b { font-weight: 800; }
+.sg-chip__meta code { font-size: var(--t-tiny); color: var(--ink-2); }
+
+/* Type specimens */
+.sg-type { display: grid; gap: var(--s4); }
+.sg-type__row { display: grid; grid-template-columns: 110px 1fr; gap: var(--s4); align-items: baseline; border-top: var(--border-thin) dashed var(--ink-2); padding-top: var(--s3); }
+.sg-type__row > :last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .sg-type__row { grid-template-columns: 1fr; gap: var(--s1); } }
+
+/* Phone-sized frames for screen sketches */
+.sg-phone { max-width: 380px; width: 100%; display: grid; gap: var(--s4); }
+.sg-phone__screen { background: var(--paper); border: var(--border) solid var(--line); border-radius: 28px; padding: var(--s4); display: grid; gap: var(--s4); box-shadow: var(--lift-lg) var(--lift-lg) 0 var(--shadow); }
+
+/* Balance hero card */
+.balance { display: grid; gap: var(--s2); }
+.balance__top { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+
+/* Transfer & expense rows */
+.rows { display: grid; gap: 0; border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--card); overflow: hidden; }
+.row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); min-height: 60px; }
+.row + .row { border-top: var(--border-thin) solid var(--line); }
+.row__icon { width: 40px; height: 40px; border: var(--border-thin) solid var(--line); border-radius: 12px; display: grid; place-items: center; background: var(--paper-2); font-size: 1.25rem; }
+.row__main { min-width: 0; }
+.row__title { font-weight: 800; font-family: var(--font-display); font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__sub { font-size: var(--t-small); color: var(--ink-2); }
+.row__amt { text-align: right; display: grid; justify-items: end; gap: 2px; }
+.row__arrow { font-weight: 800; }
+
+/* Quick-add parse chips */
+.parsed { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Wrap-up card */
+.wrap { position: relative; overflow: hidden; }
+.wrap h3 { font-size: 1.75rem; }
+.wrap__list { display: grid; gap: var(--s2); margin: var(--s4) 0; padding: 0; list-style: none; }
+.wrap__list li { display: flex; justify-content: space-between; gap: var(--s3); font-weight: 700; border-bottom: var(--border-thin) dashed currentColor; padding-bottom: var(--s2); }
+.wrap__list li span:last-child { font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.wrap .sg-mascot { position: absolute; right: -6px; bottom: -14px; width: 74px; transform: rotate(-12deg); }
+.wrap__foot { font-size: var(--t-small); font-weight: 600; padding-right: 64px; }
+
+/* Settle demo */
+.settle { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.settle .stamp { visibility: hidden; }
+.settle.is-settled .stamp { visibility: visible; }
+.settle.is-settled .settle__amt { text-decoration: line-through; text-decoration-thickness: 3px; opacity: 0.6; }
+
+/* Sealing moment */
+.seal { display: grid; justify-items: center; gap: var(--s4); text-align: center; padding: var(--s5) var(--s4); }
+.seal__stage { position: relative; width: 160px; height: 170px; }
+.seal__lock { position: absolute; left: 20px; bottom: 0; width: 120px; height: 150px; }
+.seal__shackle { transform-origin: 50% 100%; transition: transform var(--med) var(--spring); transform: translateY(-18px); }
+.seal__key { position: absolute; left: 50%; top: -6px; width: 44px; margin-left: -22px; transition: transform 360ms var(--spring), opacity var(--med); transform: translateY(-40px) rotate(0deg); opacity: 0; }
+.seal.is-sealed .seal__key { transform: translateY(58px) rotate(90deg); opacity: 1; }
+.seal.is-sealed .seal__shackle { transform: translateY(0); transition-delay: 300ms; }
+.seal__msg { max-width: 30ch; font-weight: 600; min-height: 3em; }
+.seal__msg b { font-family: var(--font-display); font-size: 1.5rem; display: block; }
+
+/* Mascot poses */
+.sg-poses { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+.sg-pose { display: grid; justify-items: center; gap: var(--s2); padding: var(--s4); text-align: center; }
+.sg-pose svg { width: 90px; height: 120px; }
+.sg-pose b { font-family: var(--font-display); font-size: 1.125rem; }
+
+/* Voice table */
+.sg-voice { display: grid; gap: var(--s3); }
+.sg-voice__item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s4); align-items: baseline; padding: var(--s3) 0; border-top: var(--border-thin) dashed var(--ink-2); }
+.sg-voice__item q { font: 800 1.25rem/1.2 var(--font-display); quotes: "“" "”"; }
+@media (max-width: 560px) { .sg-voice__item { grid-template-columns: 1fr; gap: var(--s1); } }
+
+.sg-questions { display: grid; gap: var(--s3); padding-left: 1.25rem; margin: 0; max-width: 70ch; }
+.sg-questions li { padding-left: var(--s1); }
+.sg-foot { border-top: var(--border) solid var(--line); padding-block: var(--s5); }
+.sg-foot .sg-main { padding-block: 0; display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; font-size: var(--t-small); color: var(--ink-2); }
+
+@media (max-width: 560px) {
+  .sg-hero__in { grid-template-columns: 1fr; }
+  .sg-hero .sg-mascot-hero { width: 84px; grid-row: 1; }
+  .sg-wordmark { margin-right: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= Control bar ======================= -->
+<div class="sg-bar">
+  <div class="sg-bar__in">
+    <div class="sg-wordmark"><span data-mascot="hello" aria-hidden="true"></span>Keyring</div>
+    <div class="sg-control">
+      <span id="swatch-label">Group colour</span>
+      <div class="sg-swatches" role="group" aria-labelledby="swatch-label" id="swatches"></div>
+    </div>
+    <div class="sg-control">
+      <span id="theme-label">Theme</span>
+      <div class="sg-seg" role="group" aria-labelledby="theme-label" id="theme">
+        <button type="button" data-theme-set="system" aria-pressed="true">Auto</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= Hero ======================= -->
+<section class="sg-hero">
+  <div class="sg-hero__in">
+    <div>
+      <span class="badge badge--sticker">Style guide · v0.1 · for sign-off</span>
+      <h1>Keyring <span class="squiggle">Split</span></h1>
+      <p>The look and feel for Keyring, a family of no-sign-up tools that leave no trace. Thick ink outlines, hard shadows, warm paper, and each group's colour used loud. Pick a group colour above to recolour everything below.</p>
+    </div>
+    <span class="sg-mascot-hero" data-mascot="wink" aria-hidden="true"></span>
+  </div>
+</section>
+
+<main class="sg-main">
+
+  <!-- ======================= Colour ======================= -->
+  <section class="sg-section" id="colour">
+    <header>
+      <span class="eyebrow">01 · Colour</span>
+      <h2>Warm paper, warm ink, six loud group colours</h2>
+      <p>Neutrals never go pure white or pure black. A group picks one colour at creation and it fills that group's header, primary button and selected states. Text on any group colour is always ink.</p>
+    </header>
+    <div>
+      <div class="sg-label">Base</div>
+      <div class="sg-colours">
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--paper); --t: var(--ink)">Aa</div><div class="sg-chip__meta"><b>Paper</b><code>--paper</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--card); --t: var(--ink)">Aa</div><div class="sg-chip__meta"><b>Card</b><code>--card</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--ink); --t: var(--paper)">Aa</div><div class="sg-chip__meta"><b>Ink</b><code>--ink</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--paper-2); --t: var(--ink-2)">Aa</div><div class="sg-chip__meta"><b>Soft ink on paper 2</b><code>--ink-2 / --paper-2</code></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sg-label">Group colours</div>
+      <div class="sg-colours" id="group-chips"></div>
+    </div>
+    <div>
+      <div class="sg-label">Money meaning</div>
+      <div class="sg-colours">
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--owed)">+£24</div><div class="sg-chip__meta"><b>Owed (fill)</b><code>--owed</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--card); --t: var(--owed-text)">+£24</div><div class="sg-chip__meta"><b>Owed (text)</b><code>--owed-text</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--owe)">−£18</div><div class="sg-chip__meta"><b>Owe (fill)</b><code>--owe</code></div></div>
+        <div class="sg-chip"><div class="sg-chip__fill" style="--c: var(--card); --t: var(--owe-text)">−£18</div><div class="sg-chip__meta"><b>Owe (text)</b><code>--owe-text</code></div></div>
+      </div>
+      <p class="sg-note" style="margin-top: var(--s3)">Green means you're owed, warm coral means you owe. Never alarm red. Colour is never the only signal: amounts always carry the words "you're owed" or "you owe". All text pairs meet WCAG AA in both themes.</p>
+    </div>
+  </section>
+
+  <!-- ======================= Type ======================= -->
+  <section class="sg-section" id="type">
+    <header>
+      <span class="eyebrow">02 · Type</span>
+      <h2>A chunky display face for headlines and money</h2>
+      <p>Bricolage Grotesque at 800 for headings and every amount. Figtree for everything you read. Both are self-hosted on the live site, so no font request ever leaves for a third party.</p>
+    </header>
+    <div class="sg-type">
+      <div class="sg-type__row"><span class="sg-note">Balance hero<br>Display 800</span><span class="money money--hero">£62.40</span></div>
+      <div class="sg-type__row"><span class="sg-note">H1 · 32–48</span><h1>What are we splitting?</h1></div>
+      <div class="sg-type__row"><span class="sg-note">H2 · 24</span><h2>Who owes who</h2></div>
+      <div class="sg-type__row"><span class="sg-note">H3 · 18</span><h3>Dinner at Taberna</h3></div>
+      <div class="sg-type__row"><span class="sg-note">Body · 16<br>Figtree 400</span><p style="max-width: 60ch">Lose the link and the data can't be recovered, not even by us. Your group's key lives in the link you share, after the # sign, so it never reaches our server.</p></div>
+      <div class="sg-type__row"><span class="sg-note">Label · 12<br>caps, tracked</span><span class="eyebrow">Since you last looked</span></div>
+    </div>
+  </section>
+
+  <!-- ======================= Buttons ======================= -->
+  <section class="sg-section" id="buttons">
+    <header>
+      <span class="eyebrow">03 · Buttons</span>
+      <h2>Press them and they sink into their shadow</h2>
+      <p>Every button sits on a hard offset shadow and drops into it on press. One primary action per screen, filled with the group colour. Minimum height 48px; the big add button is 60px and sits within thumb reach.</p>
+    </header>
+    <div class="sg-grid">
+      <div class="card card--flat">
+        <div class="sg-label">Primary, in the group's colour</div>
+        <div class="sg-row">
+          <button class="btn btn--primary btn--lg" type="button">+ Add a cost</button>
+          <button class="btn btn--primary" type="button">Settle up</button>
+        </div>
+      </div>
+      <div class="card card--flat">
+        <div class="sg-label">Secondary and quiet</div>
+        <div class="sg-row">
+          <button class="btn" type="button">Copy link</button>
+          <button class="btn btn--ink" type="button">Share</button>
+          <button class="btn btn--ghost" type="button">Use the full form</button>
+        </div>
+      </div>
+      <div class="card card--flat">
+        <div class="sg-label">States</div>
+        <div class="sg-row">
+          <button class="btn is-pressed" type="button" tabindex="-1">Pressed</button>
+          <button class="btn" type="button" disabled>Not yet</button>
+          <button class="btn btn--icon" type="button" aria-label="Close">✕</button>
+        </div>
+        <p class="sg-note" style="margin-top: var(--s3)">Disabled buttons lose their shadow and go dashed, so they read as flat paper rather than greyed out.</p>
+      </div>
+      <div class="card card--flat">
+        <div class="sg-label">Owner action, behind a confirmation</div>
+        <div class="sg-row">
+          <button class="btn" type="button">End session</button>
+        </div>
+        <p class="sg-note" style="margin-top: var(--s3)">Destructive actions use the plain style plus a second step that says exactly what happens. No red buttons.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Inputs ======================= -->
+  <section class="sg-section" id="inputs">
+    <header>
+      <span class="eyebrow">04 · Inputs</span>
+      <h2>Type it like you'd say it</h2>
+      <p>Quick add comes first on the add screen. It reads a plain line and shows what it understood as stickers before you save. The full form is one tap away.</p>
+    </header>
+    <div class="sg-grid">
+      <div class="field">
+        <label class="field__label" for="qa">Quick add</label>
+        <input class="input input--quick" id="qa" type="text" value="48 dinner, everyone except Jo" autocomplete="off">
+        <div class="parsed" aria-label="What we understood">
+          <span class="badge badge--group">£48</span>
+          <span class="badge">Dinner</span>
+          <span class="badge">Paid by you</span>
+          <span class="badge">5 people, not Jo</span>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="gname">Group name</label>
+        <input class="input" id="gname" type="text" placeholder="Lisbon weekend" autocomplete="off">
+        <span class="field__hint">Only people with the link will ever see this.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Cards ======================= -->
+  <section class="sg-section" id="cards">
+    <header>
+      <span class="eyebrow">05 · Cards and screens</span>
+      <h2>Your balance is the biggest thing on screen</h2>
+      <p>Cards are kept for things that stand on their own: your balance, the wrap-up, a list. Rows inside a list share one outline rather than each getting their own shadow.</p>
+    </header>
+    <div class="sg-grid">
+      <div class="sg-phone">
+        <div class="sg-label">Group home</div>
+        <div class="sg-phone__screen">
+          <div class="card card--group balance">
+            <div class="balance__top"><span style="font-weight:800; font-family: var(--font-display)">🌞 Lisbon weekend</span><span class="badge">You are Sam</span></div>
+            <span class="eyebrow" style="color: inherit; opacity: .8">You're owed</span>
+            <span class="money money--hero">£62.40</span>
+            <span style="font-weight: 600">Sam's sorted once two more people pay up.</span>
+          </div>
+          <div>
+            <div class="sg-label">Who owes who</div>
+            <div class="rows">
+              <div class="row"><span class="row__icon" aria-hidden="true">💸</span><div class="row__main"><div class="row__title">Jo pays Sam</div><div class="row__sub">Jo owes</div></div><div class="row__amt"><span class="money money--md">£36.40</span></div></div>
+              <div class="row"><span class="row__icon" aria-hidden="true">💸</span><div class="row__main"><div class="row__title">Priya pays Sam</div><div class="row__sub">Priya owes</div></div><div class="row__amt"><span class="money money--md">£26.00</span></div></div>
+              <div class="row"><span class="row__icon" aria-hidden="true">💸</span><div class="row__main"><div class="row__title">Alex pays Mo</div><div class="row__sub">Alex owes</div></div><div class="row__amt"><span class="money money--md">£11.75</span></div></div>
+            </div>
+          </div>
+          <button class="btn btn--primary btn--lg btn--block" type="button">+ Add a cost</button>
+        </div>
+      </div>
+
+      <div class="sg-phone">
+        <div class="sg-label">Costs, and how you stand on each</div>
+        <div class="rows">
+          <div class="row"><span class="row__icon" aria-hidden="true">🍽️</span><div class="row__main"><div class="row__title">Dinner at Taberna</div><div class="row__sub">Sam paid · 5 people</div><div style="margin-top:4px"><span class="badge badge--owed">You're owed £38.40</span></div></div><div class="row__amt"><span class="money money--md">£48</span></div></div>
+          <div class="row"><span class="row__icon" aria-hidden="true">🚕</span><div class="row__main"><div class="row__title">Taxi from airport</div><div class="row__sub">Priya paid · everyone</div><div style="margin-top:4px"><span class="badge badge--owe">You owe £5</span></div></div><div class="row__amt"><span class="money money--md">£30</span></div></div>
+          <div class="row"><span class="row__icon" aria-hidden="true">🛒</span><div class="row__main"><div class="row__title">Big shop</div><div class="row__sub">Mo paid · not you</div><div style="margin-top:4px"><span class="badge">Not in this one</span></div></div><div class="row__amt"><span class="money money--md">£63.20</span></div></div>
+        </div>
+
+        <div class="sg-label" style="margin-top: var(--s3)">Badges and stickers</div>
+        <div class="sg-row">
+          <span class="badge badge--owed">You're owed</span>
+          <span class="badge badge--owe">You owe</span>
+          <span class="badge">All square</span>
+          <span class="badge badge--group badge--sticker">Unlocked by Sam</span>
+          <span class="badge">Owner</span>
+          <span class="badge">🔒 Sealed</span>
+        </div>
+      </div>
+
+      <div class="sg-phone">
+        <div class="sg-label">Join: pick your name</div>
+        <div class="sg-phone__screen">
+          <div class="card card--group" style="display:grid; gap: var(--s1)">
+            <span style="font-size: 2rem" aria-hidden="true">🌞</span>
+            <h2>Lisbon weekend</h2>
+            <span style="font-weight:600">Which one are you?</span>
+          </div>
+          <div class="name-grid" id="names"></div>
+          <p class="sg-note">We remember this on this phone only.</p>
+        </div>
+      </div>
+
+      <div class="sg-phone">
+        <div class="sg-label">Wrap-up, made to be screenshotted</div>
+        <div class="card card--group wrap">
+          <span class="eyebrow" style="color: inherit">Lisbon weekend · 6 people · £612.80</span>
+          <h3 style="margin-top: var(--s2)">Three transfers and we're done</h3>
+          <ul class="wrap__list">
+            <li><span>Jo → Sam</span><span>£36.40</span></li>
+            <li><span>Priya → Sam</span><span>£26.00</span></li>
+            <li><span>Alex → Mo</span><span>£11.75</span></li>
+          </ul>
+          <p class="wrap__foot">Split with Keyring. No sign-up, nothing left behind.</p>
+          <span class="sg-mascot" data-mascot="wink" aria-hidden="true"></span>
+        </div>
+        <button class="btn btn--block" type="button" id="copy-sum">Copy summary for the group chat</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Motion ======================= -->
+  <section class="sg-section" id="motion">
+    <header>
+      <span class="eyebrow">06 · Motion</span>
+      <h2>Short, springy, and only where it means something</h2>
+      <p>Three moments get animation: sealing a new group, adding a cost, settling a debt. Everything respects reduced-motion settings and drops to an instant change.</p>
+    </header>
+    <div class="sg-grid">
+      <div class="card seal" id="seal">
+        <div class="seal__stage" aria-hidden="true">
+          <svg class="seal__lock" viewBox="0 0 120 150">
+            <g class="seal__shackle"><path d="M30 70 V42 a30 30 0 0 1 60 0 V70" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/></g>
+            <rect x="8" y="64" width="104" height="82" rx="16" fill="var(--group)" stroke="var(--line)" stroke-width="5"/>
+            <circle cx="60" cy="98" r="9" fill="var(--on-colour)"/><rect x="56" y="100" width="8" height="22" rx="4" fill="var(--on-colour)"/>
+          </svg>
+          <span class="seal__key" data-mascot="sealed"></span>
+        </div>
+        <p class="seal__msg" aria-live="polite" id="seal-msg"><b>Ready to seal</b>Tap below to see the moment a group is created.</p>
+        <button class="btn btn--primary" type="button" id="seal-btn">Seal the group</button>
+      </div>
+
+      <div class="card" style="display:grid; gap: var(--s4)">
+        <div class="sg-label" style="margin:0">Settle up: the stamp</div>
+        <div class="settle" id="settle">
+          <div><div class="row__title">Jo pays Sam</div><span class="money money--lg settle__amt">£36.40</span></div>
+          <span class="stamp" aria-hidden="true">Settled</span>
+        </div>
+        <button class="btn" type="button" id="settle-btn">Record Jo's payment</button>
+        <p class="sg-note" id="settle-msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Mascot ======================= -->
+  <section class="sg-section" id="mascot">
+    <header>
+      <span class="eyebrow">07 · Mascot (placeholder)</span>
+      <h2>A cheeky little key</h2>
+      <p>An original key character whose round bow is its face. It turns up only at the sealing moment, empty states, the wrap-up and errors, never on every screen. These are rough poses to agree the character before final drawing.</p>
+    </header>
+    <div class="sg-poses">
+      <div class="card sg-pose"><span data-mascot="hello" aria-hidden="true"></span><b>Hello</b><span class="sg-note">Empty states</span></div>
+      <div class="card sg-pose"><span data-mascot="sealed" aria-hidden="true"></span><b>Sealed</b><span class="sg-note">Creating a group</span></div>
+      <div class="card sg-pose"><span data-mascot="wink" aria-hidden="true"></span><b>Wink</b><span class="sg-note">Wrap-up, all square</span></div>
+      <div class="card sg-pose"><span data-mascot="oops" aria-hidden="true"></span><b>Oops</b><span class="sg-note">Errors, offline</span></div>
+    </div>
+  </section>
+
+  <!-- ======================= Voice ======================= -->
+  <section class="sg-section" id="voice">
+    <header>
+      <span class="eyebrow">08 · Voice</span>
+      <h2>Friendly and short, plain about money and privacy</h2>
+      <p>Cheeky where it's harmless, precise where it matters. We say "your group" and "your key", never "your account".</p>
+    </header>
+    <div class="sg-voice">
+      <div class="sg-voice__item"><span class="sg-note">Homepage</span><q>What are we splitting?</q></div>
+      <div class="sg-voice__item"><span class="sg-note">After creating</span><q>Sealed. Only people you invite can open this. Not even us.</q></div>
+      <div class="sg-voice__item"><span class="sg-note">Progress</span><q>Sam's sorted. Two more to go.</q></div>
+      <div class="sg-voice__item"><span class="sg-note">Nobody owes</span><q>All square! Nobody owes anybody.</q></div>
+      <div class="sg-voice__item"><span class="sg-note">The link is the key (plain)</span><q>Lose the link and the data can't be recovered, not even by us.</q></div>
+      <div class="sg-voice__item"><span class="sg-note">Payments (plain)</span><q>Payments are handled by Stripe. We never see your card, and your purchase isn't linked to your group.</q></div>
+    </div>
+  </section>
+
+  <!-- ======================= Sign-off ======================= -->
+  <section class="sg-section" id="signoff">
+    <header>
+      <span class="eyebrow">09 · For sign-off</span>
+      <h2>Decisions to confirm before screens are built</h2>
+    </header>
+    <ol class="sg-questions">
+      <li><b>Type pairing.</b> Bricolage Grotesque (display, money) with Figtree (body). Alternative: a rounder display face if this feels too sharp.</li>
+      <li><b>The six group colours.</b> Sun, sky, bubblegum, tangerine, pistachio, lilac. Swap or add any?</li>
+      <li><b>Dark mode outlines.</b> Outlines turn cream and shadows turn a muted tan, so the chunky look survives on dark. Happy with that, or keep it quieter?</li>
+      <li><b>The mascot.</b> Is a key whose round bow is the face the right direction before it gets drawn properly?</li>
+      <li><b>Emoji in the product.</b> Groups pick an emoji, and these sketches also use emoji for cost icons. Keep them, or draw a small icon set instead?</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="sg-foot">
+  <div class="sg-main">
+    <span>Keyring design system · v0.1</span>
+    <span>No sign-up. Nothing we can read. Nothing left behind.</span>
+  </div>
+</footer>
+
+<script>
+/* ---------- Mascot: an original key whose bow is the face ---------- */
+(function () {
+  const faces = {
+    hello: '<circle cx="47" cy="50" r="5.5" fill="var(--on-colour)"/><circle cx="73" cy="50" r="5.5" fill="var(--on-colour)"/><path d="M45 66 Q60 80 75 64" fill="none" stroke="var(--on-colour)" stroke-width="5" stroke-linecap="round"/><path d="M66 38 l12 -4" stroke="var(--on-colour)" stroke-width="4" stroke-linecap="round"/>',
+    wink: '<path d="M40 51 q7 -7 14 0" fill="none" stroke="var(--on-colour)" stroke-width="5" stroke-linecap="round"/><circle cx="73" cy="50" r="5.5" fill="var(--on-colour)"/><path d="M44 64 Q60 82 77 63" fill="var(--on-colour)" stroke="var(--on-colour)" stroke-width="4" stroke-linejoin="round"/><path d="M56 71 q6 7 12 1" fill="var(--owe)"/>',
+    sealed: '<path d="M40 52 q7 6 14 0" fill="none" stroke="var(--on-colour)" stroke-width="5" stroke-linecap="round"/><path d="M66 52 q7 6 14 0" fill="none" stroke="var(--on-colour)" stroke-width="5" stroke-linecap="round"/><path d="M50 67 Q60 74 70 67" fill="none" stroke="var(--on-colour)" stroke-width="5" stroke-linecap="round"/>',
+    oops: '<circle cx="47" cy="50" r="7" fill="var(--card)" stroke="var(--on-colour)" stroke-width="4"/><circle cx="73" cy="50" r="7" fill="var(--card)" stroke="var(--on-colour)" stroke-width="4"/><circle cx="48" cy="51" r="2.5" fill="var(--on-colour)"/><circle cx="74" cy="51" r="2.5" fill="var(--on-colour)"/><path d="M48 72 q4 -5 8 0 t8 0 t8 0" fill="none" stroke="var(--on-colour)" stroke-width="4" stroke-linecap="round"/>'
+  };
+  const svg = (face) =>
+    '<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;overflow:visible">' +
+      // shaft and bit (teeth)
+      '<path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--sun)" stroke="var(--line)" stroke-width="5" stroke-linejoin="round"/>' +
+      // bow (the face)
+      '<circle cx="60" cy="54" r="42" fill="var(--sun)" stroke="var(--line)" stroke-width="5"/>' +
+      // keyring hole
+      '<circle cx="60" cy="22" r="6.5" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>' +
+      // cheeks
+      '<circle cx="36" cy="64" r="5" fill="var(--owe)" opacity=".55"/><circle cx="84" cy="64" r="5" fill="var(--owe)" opacity=".55"/>' +
+      faces[face] +
+    '</svg>';
+  document.querySelectorAll('[data-mascot]').forEach((el) => { el.innerHTML = svg(el.dataset.mascot); });
+})();
+
+/* ---------- Group colour picker ---------- */
+(function () {
+  const colours = [
+    ['sun', 'Sun'], ['sky', 'Sky'], ['bubblegum', 'Bubblegum'],
+    ['tangerine', 'Tangerine'], ['pistachio', 'Pistachio'], ['lilac', 'Lilac'],
+  ];
+  const bar = document.getElementById('swatches');
+  const chips = document.getElementById('group-chips');
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('sg-group'); } catch (e) {}
+  const set = (key) => {
+    root.style.setProperty('--group', 'var(--' + key + ')');
+    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === key)));
+    try { localStorage.setItem('sg-group', key); } catch (e) {}
+  };
+  colours.forEach(([key, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sg-swatch'; b.dataset.c = key;
+    b.style.setProperty('--c', 'var(--' + key + ')');
+    b.setAttribute('aria-label', name); b.title = name;
+    b.addEventListener('click', () => set(key));
+    bar.appendChild(b);
+
+    const chip = document.createElement('div');
+    chip.className = 'sg-chip';
+    chip.innerHTML = '<div class="sg-chip__fill" style="--c: var(--' + key + ')">Aa</div><div class="sg-chip__meta"><b></b><code>--' + key + '</code></div>';
+    chip.querySelector('b').textContent = name;
+    chips.appendChild(chip);
+  });
+  set(colours.some(([k]) => k === saved) ? saved : 'sun');
+})();
+
+/* ---------- Theme toggle (system / light / dark) ---------- */
+(function () {
+  const seg = document.getElementById('theme');
+  const root = document.documentElement;
+  const set = (mode) => {
+    if (mode === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
+  };
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set(b.dataset.themeSet); });
+})();
+
+/* ---------- Join grid ---------- */
+(function () {
+  const grid = document.getElementById('names');
+  const people = [['Sam', 'Started this'], ['Priya', ''], ['Jo', ''], ['Alex', ''], ['Mo', ''], ['Mary Jane', '']];
+  people.forEach(([name, note], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'name-tile';
+    b.setAttribute('aria-pressed', String(i === 0));
+    b.textContent = name;
+    if (note) { const s = document.createElement('small'); s.textContent = note; b.appendChild(s); }
+    b.addEventListener('click', () => grid.querySelectorAll('.name-tile').forEach((t) => t.setAttribute('aria-pressed', String(t === b))));
+    grid.appendChild(b);
+  });
+})();
+
+/* ---------- Sealing moment ---------- */
+(function () {
+  const seal = document.getElementById('seal');
+  const msg = document.getElementById('seal-msg');
+  const btn = document.getElementById('seal-btn');
+  btn.addEventListener('click', () => {
+    const sealed = seal.classList.toggle('is-sealed');
+    btn.textContent = sealed ? 'Play it again' : 'Seal the group';
+    if (sealed) {
+      msg.innerHTML = '<b>Sealed.</b>';
+      msg.append('Only people you invite can open this. Not even us.');
+    } else {
+      msg.innerHTML = '<b>Ready to seal</b>';
+      msg.append('Tap below to see the moment a group is created.');
+    }
+  });
+})();
+
+/* ---------- Settle stamp ---------- */
+(function () {
+  const box = document.getElementById('settle');
+  const stamp = box.querySelector('.stamp');
+  const btn = document.getElementById('settle-btn');
+  const msg = document.getElementById('settle-msg');
+  btn.addEventListener('click', () => {
+    const settled = box.classList.toggle('is-settled');
+    stamp.classList.remove('is-stamping'); void stamp.offsetWidth;
+    if (settled) stamp.classList.add('is-stamping');
+    btn.textContent = settled ? 'Undo' : "Record Jo's payment";
+    msg.textContent = settled ? "Jo's sorted. Two more to go." : '';
+  });
+})();
+
+/* ---------- Copy summary ---------- */
+(function () {
+  const btn = document.getElementById('copy-sum');
+  const text = 'Lisbon weekend, all settled in 3 transfers:\nJo → Sam £36.40\nPriya → Sam £26.00\nAlex → Mo £11.75\n(Split with Keyring)';
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied. Paste it in the chat'; }
+    catch (e) { btn.textContent = "Couldn't copy here. Select the card text instead"; }
+    setTimeout(() => { btn.textContent = 'Copy summary for the group chat'; }, 2500);
+  });
+})();
+</script>
+</body>
+</html>

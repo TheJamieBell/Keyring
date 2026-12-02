@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Keyring design system
+   Chunky, tactile, a bit cheeky. Thick ink outlines, hard offset shadows,
+   warm paper. Each group's colour is used boldly via --group.
+   Shared by every Keyring tool. Fonts are loaded separately (fonts.css).
+   ========================================================================== */
+
+/* ---------- Tokens: light ---------- */
+:root {
+  /* Neutrals: warm paper and warm ink */
+  --paper: #faf4e6;
+  --paper-2: #f2e9d5;
+  --card: #fffcf4;
+  --ink: #1c1814;
+  --ink-2: #4f463c;
+  --line: #1c1814;
+  --shadow: #1c1814;
+  --focus: #2f6bff;
+
+  /* Group colours. Text on these is always --on-colour. */
+  --sun: #ffc53d;
+  --sky: #7cc6ff;
+  --bubblegum: #ff9fcc;
+  --tangerine: #ff9b52;
+  --pistachio: #b9e26a;
+  --lilac: #c4a9ff;
+  --on-colour: #1c1814;
+
+  /* Money meaning. Fills carry ink text; *-text are for words on paper. */
+  --owed: #3ccf7e;
+  --owed-text: #136b3a;
+  --owe: #ff8a66;
+  --owe-text: #a63a1c;
+
+  /* The active group's colour. Screens set this from the group. */
+  --group: var(--sun);
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-body: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --t-hero: clamp(3rem, 14vw, 5.5rem);   /* your balance */
+  --t-h1: clamp(2rem, 7vw, 3rem);
+  --t-h2: 1.5rem;
+  --t-h3: 1.125rem;
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+  --t-tiny: 0.75rem;
+
+  /* Shape */
+  --border: 2.5px;
+  --border-thin: 2px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --lift: 4px;          /* shadow offset */
+  --lift-lg: 6px;
+
+  /* Space */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+
+  /* Motion */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fast: 120ms;
+  --med: 260ms;
+
+  color-scheme: light;
+}
+
+/* ---------- Tokens: dark (warm near-black; outlines turn to cream) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #1a1612;
+    --paper-2: #231e19;
+    --card: #2a241e;
+    --ink: #f6eedf;
+    --ink-2: #c9bca7;
+    --line: #e9dcc4;
+    --shadow: #b9a88b;
+    --focus: #8fb1ff;
+    --owed-text: #6fe3a1;
+    --owe-text: #ffa98d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #1a1612;
+  --paper-2: #231e19;
+  --card: #2a241e;
+  --ink: #f6eedf;
+  --ink-2: #c9bca7;
+  --line: #e9dcc4;
+  --shadow: #b9a88b;
+  --focus: #8fb1ff;
+  --owed-text: #6fe3a1;
+  --owe-text: #ffa98d;
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
+h3 { font-size: var(--t-h3); letter-spacing: -0.01em; }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Money: big, confident, digits line up */
+.money {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.money--hero { font-size: var(--t-hero); }
+.money--lg { font-size: 2rem; }
+.money--md { font-size: 1.25rem; }
+
+.eyebrow {
+  font-size: var(--t-tiny);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* ---------- Button ---------- */
+.btn {
+  --btn-bg: var(--card);
+  --btn-fg: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 48px;
+  padding: 0 var(--s5);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: 800 1.0625rem/1 var(--font-display);
+  letter-spacing: -0.01em;
+  box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  cursor: pointer;
+  transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow); }
+.btn:active, .btn.is-pressed { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
+.btn--primary { --btn-bg: var(--group); --btn-fg: var(--on-colour); }
+.btn--ink { --btn-bg: var(--ink); --btn-fg: var(--paper); }
+.btn--ghost { box-shadow: none; border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.btn--ghost:hover, .btn--ghost:active { transform: none; box-shadow: none; }
+.btn--lg { min-height: 60px; font-size: 1.25rem; padding: 0 var(--s6); border-radius: 18px; box-shadow: var(--lift-lg) var(--lift-lg) 0 var(--shadow); }
+.btn--lg:active { transform: translate(var(--lift-lg), var(--lift-lg)); }
+.btn--block { width: 100%; }
+.btn--icon { width: 48px; padding: 0; }
+.btn:disabled, .btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  border-style: dashed;
+  color: var(--ink-2);
+  background: transparent;
+}
+
+/* ---------- Inputs ---------- */
+.field { display: grid; gap: var(--s2); }
+.field__label { font-weight: 700; font-size: var(--t-small); }
+.field__hint { font-size: var(--t-small); color: var(--ink-2); }
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--s4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 1.0625rem var(--font-body);
+  box-shadow: inset 0 3px 0 var(--paper-2);
+}
+.input::placeholder { color: var(--ink-2); opacity: 0.8; font-weight: 500; }
+.input:focus { outline: none; box-shadow: var(--lift) var(--lift) 0 var(--group); }
+.input--quick { font-size: 1.25rem; min-height: 60px; font-family: var(--font-display); font-weight: 700; }
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--card);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  padding: var(--s4);
+}
+.card--group { background: var(--group); color: var(--on-colour); }
+.card--flat { box-shadow: none; }
+
+/* ---------- Badge / sticker ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 4px;
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink);
+  font: 800 var(--t-small)/1.2 var(--font-display);
+  white-space: nowrap;
+}
+.badge--owed { background: var(--owed); color: var(--on-colour); border-color: var(--on-colour); }
+.badge--owe { background: var(--owe); color: var(--on-colour); border-color: var(--on-colour); }
+.badge--group { background: var(--group); color: var(--on-colour); border-color: var(--on-colour); }
+.badge--sticker { transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--shadow); }
+.owed-text { color: var(--owed-text); }
+.owe-text { color: var(--owe-text); }
+
+/* ---------- Name tile (join screen) ---------- */
+.name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: var(--s3); }
+.name-tile {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: var(--s3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: 800 1.25rem var(--font-display);
+  box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  cursor: pointer;
+  transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out, background var(--fast);
+}
+.name-tile:active { transform: translate(var(--lift), var(--lift)); box-shadow: none; }
+.name-tile[aria-pressed='true'] { background: var(--group); color: var(--on-colour); }
+.name-tile small { font: 600 var(--t-tiny) var(--font-body); color: inherit; opacity: 0.75; }
+
+/* ---------- Hand-drawn squiggle underline ---------- */
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 6 Q5 1 10 6 T20 6 T30 6 T40 6' fill='none' stroke='%23ff8a66' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  background-size: 20px 7px;
+  padding-bottom: 6px;
+}
+
+/* ---------- Stamp (debt settled) ---------- */
+.stamp {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 3px solid var(--owed-text);
+  border-radius: 8px;
+  color: var(--owed-text);
+  font: 800 1.125rem/1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+}
+.stamp.is-stamping { animation: stamp var(--med) var(--spring) both; }
+@keyframes stamp {
+  0% { transform: rotate(-8deg) scale(2.2); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+
+/* ---------- Pop in (new expense, new transfer) ---------- */
+.pop-in { animation: pop-in var(--med) var(--spring) both; }
+@keyframes pop-in {
+  from { transform: translateY(8px) scale(0.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

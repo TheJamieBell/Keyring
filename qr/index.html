@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Free QR Code Generator: Never Expires, No Tracking · Keyring</title>
+<meta name="description" content="Make a static QR code for a link, Wi-Fi or text in seconds. Free, no account, no tracking, and it never expires: made on your device and checked before you download.">
+<link rel="canonical" href="https://keyring.site/qr">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keyring">
+<meta property="og:title" content="Keyring QR: free QR codes that never expire">
+<meta property="og:description" content="Links, Wi-Fi and text. Made on your device, no sign-up, no tracking, and the code never stops working.">
+<meta property="og:url" content="https://keyring.site/qr">
+<meta property="og:image" content="https://keyring.site/og-home.png">
+<!--FAQ-LD--><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Will my QR code ever expire?","acceptedAnswer":{"@type":"Answer","text":"No. Your link, Wi-Fi details or text go straight into the code. Nothing passes through Keyring, so there's nothing for us to switch off. It works for as long as your link does."}},{"@type":"Question","name":"Is it really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. No sign-up, no watermark, no limit on how many codes you make, and no ads."}},{"@type":"Question","name":"Do you see what I put in the code?","acceptedAnswer":{"@type":"Answer","text":"No. The code is made on your phone or computer. What you type, including Wi-Fi passwords, never leaves your device."}},{"@type":"Question","name":"Can I change where the code points after printing it?","acceptedAnswer":{"@type":"Answer","text":"No. Because your link is inside the code, changing it means making a new code. That's the trade-off for a code nobody can switch off or track."}},{"@type":"Question","name":"Can I see how many people scanned it?","acceptedAnswer":{"@type":"Answer","text":"No. Scans never touch Keyring, so there's nothing to count. If you need numbers, add a tracking tag to your own link."}},{"@type":"Question","name":"PNG or SVG?","acceptedAnswer":{"@type":"Answer","text":"PNG for screens, documents and social posts. SVG for print: it stays sharp at any size, from a business card to a poster."}},{"@type":"Question","name":"Why won't my coloured code scan?","acceptedAnswer":{"@type":"Answer","text":"Phones need dark squares on a light background with strong contrast. Keyring checks every code before you download it and warns you if the colours are too faint or reversed."}}]}</script><!--/FAQ-LD-->
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Keyring QR","url":"https://keyring.site/qr","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"description":"Free QR code generator for links, Wi-Fi and text. Static codes that never expire, made on your device with no sign-up or tracking."}</script>
+<!-- No analytics scripts on this page: what people type here never leaves their device. -->
+<script type="module" src="/src/qr/main.ts"></script>
+</head>
+<body data-page="qr">
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="/">Keyring</a>
+    <a class="btn btn--sm" href="/#tools">All tools</a>
+  </div>
+</header>
+
+<main class="wrap qr">
+  <!--QR-INTRO-->
+  <div class="qr__intro">
+    <p class="eyebrow">Keyring QR</p>
+    <h1>Make a QR code that never expires</h1>
+    <p class="qr__lede">Your link goes straight into the code, so it keeps working for as long as your link does. Made on this device: what you type never leaves it.</p>
+  </div>
+  <!--/QR-INTRO-->
+
+  <div class="qr__grid">
+    <form class="qr__form" id="qr-form" novalidate>
+      <div class="kinds" role="group" aria-label="What should the code do?">
+        <button type="button" class="kind" data-kind="link" aria-pressed="true">Link</button>
+        <button type="button" class="kind" data-kind="wifi" aria-pressed="false">Wi-Fi</button>
+        <button type="button" class="kind" data-kind="text" aria-pressed="false">Text</button>
+      </div>
+
+      <fieldset class="panel" data-panel="link">
+        <legend class="sr-only">Link</legend>
+        <label class="label" for="qr-link">Link</label>
+        <input class="input" id="qr-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourmenu.co.uk/table-4">
+        <p class="hint" id="qr-link-hint">Paste or type a web address.</p>
+      </fieldset>
+
+      <fieldset class="panel" data-panel="wifi" hidden>
+        <legend class="sr-only">Wi-Fi</legend>
+        <label class="label" for="wifi-ssid">Network name</label>
+        <input class="input" id="wifi-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Home Wi-Fi">
+        <label class="label" for="wifi-pass">Password</label>
+        <div class="pass">
+          <input class="input" id="wifi-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="btn btn--sm" id="wifi-show" aria-pressed="false">Show</button>
+        </div>
+        <label class="label" for="wifi-sec">Security</label>
+        <select class="input" id="wifi-sec">
+          <option value="WPA">WPA, WPA2 or WPA3 (most networks)</option>
+          <option value="WEP">WEP (old routers)</option>
+          <option value="nopass">None (open network)</option>
+        </select>
+        <label class="check"><input type="checkbox" id="wifi-hidden"> Hidden network</label>
+        <p class="hint">Guests scan and join without typing the password. The password stays on this device.</p>
+      </fieldset>
+
+      <fieldset class="panel" data-panel="text" hidden>
+        <legend class="sr-only">Text</legend>
+        <label class="label" for="qr-text">Text</label>
+        <textarea class="input" id="qr-text" rows="4" placeholder="Table 4. Order at the bar."></textarea>
+        <p class="hint" id="qr-text-hint">Shows as plain text when scanned.</p>
+      </fieldset>
+
+    </form>
+
+    <section class="qr__out" aria-label="Your QR code">
+      <div class="preview" id="preview" aria-live="polite"></div>
+      <p class="check-line" id="check" role="status"></p>
+      <div class="downloads">
+        <button type="button" class="btn btn--primary" id="dl-png" disabled>Download PNG</button>
+        <button type="button" class="btn" id="dl-svg" disabled>Download SVG</button>
+        <button type="button" class="btn btn--ghost-link" id="copy-img" disabled>Copy image</button>
+      </div>
+      <p class="hint">PNG for screens and documents. SVG for print at any size.</p>
+    </section>
+    <section class="qr__look" aria-label="Look">
+      <fieldset class="look" form="qr-form">
+        <legend class="label">Look</legend>
+        <div class="swatches" id="swatches" role="group" aria-label="Colours"></div>
+        <div class="colours">
+          <label class="colour"><input type="color" id="fg" value="#1b1a17"> Squares</label>
+          <label class="colour"><input type="color" id="bg" value="#ffffff"> Background</label>
+        </div>
+        <div class="styles" role="group" aria-label="Square style">
+          <button type="button" class="kind kind--sm" data-style="square" aria-pressed="true">Square</button>
+          <button type="button" class="kind kind--sm" data-style="rounded" aria-pressed="false">Rounded</button>
+          <button type="button" class="kind kind--sm" data-style="dots" aria-pressed="false">Dots</button>
+        </div>
+        <p class="warn" id="colour-warn" role="status" hidden></p>
+      </fieldset>
+    </section>
+  </div>
+
+<!--QR-ABOUT-->
+  <section class="qr__about">
+    <h2>Why this code never stops working</h2>
+    <p>Many QR sites don't put your link in the code. They put their own short link in, which forwards to yours. That lets them count scans and switch your code off unless you pay. Keyring puts your link straight into the pattern, so there's nothing in the middle to switch off.</p>
+    <p>More: <a href="/guides/why-did-my-qr-code-stop-working">Why did my QR code stop working?</a> · <a href="/guides/static-vs-dynamic-qr-codes">Static vs dynamic QR codes</a> · <a href="/qr/wifi">Wi-Fi QR codes</a></p>
+    <h2>Questions</h2>
+    <div class="faq" id="qr-faq"></div>
+  </section>
+  <!--/QR-ABOUT-->
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="logo" href="/" style="margin: 0">Keyring</a>
+    <ul class="foot-links">
+      <li><a href="/#tools">All tools</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/stats">Our numbers</a></li>
+    </ul>
+    <p class="foot-note">No cookies. No tracking. No trace.</p>
+  </div>
+</footer>
+</body>
+</html>

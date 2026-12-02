@@ -1,0 +1,9 @@
+[
+  { "q": "Will my QR code ever expire?", "a": "No. Your link, Wi-Fi details or text go straight into the code. Nothing passes through Keyring, so there's nothing for us to switch off. It works for as long as your link does." },
+  { "q": "Is it really free?", "a": "Yes. No sign-up, no watermark, no limit on how many codes you make, and no ads." },
+  { "q": "Do you see what I put in the code?", "a": "No. The code is made on your phone or computer. What you type, including Wi-Fi passwords, never leaves your device." },
+  { "q": "Can I change where the code points after printing it?", "a": "No. Because your link is inside the code, changing it means making a new code. That's the trade-off for a code nobody can switch off or track." },
+  { "q": "Can I see how many people scanned it?", "a": "No. Scans never touch Keyring, so there's nothing to count. If you need numbers, add a tracking tag to your own link." },
+  { "q": "PNG or SVG?", "a": "PNG for screens, documents and social posts. SVG for print: it stays sharp at any size, from a business card to a poster." },
+  { "q": "Why won't my coloured code scan?", "a": "Phones need dark squares on a light background with strong contrast. Keyring checks every code before you download it and warns you if the colours are too faint or reversed." }
+]

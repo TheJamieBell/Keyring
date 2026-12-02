@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Free Private Online Tools, No Account Needed · Keyring</title>
+<meta name="description" content="Everyday tools that don't take your data: an encrypted bill splitter and QR codes that never expire, with more on the way. No account, no ads, nothing uploaded.">
+<meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191612" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keyring">
+<meta property="og:title" content="Keyring: handy little tools. No sign-up. No trace.">
+<meta property="og:description" content="Everyday tools without the sign-ups, uploads and paywalls. Most never even leave your device.">
+<meta property="og:image" content="https://keyring.site/og-home.png">
+<meta property="og:url" content="https://keyring.site/">
+<link rel="canonical" href="https://keyring.site/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Keyring: handy little tools. No sign-up. No trace.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Keyring","url":"https://keyring.site/","description":"Free everyday tools with no sign-up. Nothing we can read. Nothing left behind."}</script>
+<!--
+  ANALYTICS: Cloudflare Web Analytics (cookie-less). Homepage and 404 only.
+  Never add it to split/index.html: group links carry their key after the #, and
+  the beacon records page addresses, so it must never run on a group page.
+  (Don't write a literal closing head tag in this comment: Vite injects its tags before the first one.)
+-->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "20ac585052d948ce8203fe3556c2a8f5"}'></script>
+<script type="module" src="/src/home/main.ts"></script>
+</head>
+<body>
+<a class="skip" href="#tools">Skip to the tools</a>
+
+<!-- ======================= Header ======================= -->
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Keyring home">
+      <svg viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+        <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--brass)" stroke="var(--line)" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="60" cy="54" r="42" fill="var(--brass)" stroke="var(--line)" stroke-width="7"/>
+        <circle cx="60" cy="22" r="7" fill="var(--paper)" stroke="var(--line)" stroke-width="5"/>
+        <circle cx="47" cy="52" r="6" fill="var(--on-accent)"/><circle cx="73" cy="52" r="6" fill="var(--on-accent)"/>
+        <path d="M45 67 Q60 81 75 66" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      Keyring
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#tools">Tools</a>
+      <a href="#how">How it works</a>
+      <a href="#promise">Our promise</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn--primary btn--sm" href="#tools">Browse tools</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ======================= Hero ======================= -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero__copy">
+        <span class="pill">No accounts. Ever.</span>
+        <h1 id="hero-title">Handy little tools. <span class="hl">No sign-up. No trace.</span></h1>
+        <p class="hero__sub">Keyring is a growing toolbox for everyday jobs, from PDFs and photos to splitting bills. They're the tools you already use, minus the sign-ups, uploads and paywalls. Most never even leave your device.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#tools">Browse the tools</a>
+          <a class="btn" href="#how">How it works</a>
+        </div>
+        <p class="hero__note">Free to use. Nothing to download. Works on any phone.</p>
+      </div>
+
+      <div class="ring">
+        <svg viewBox="0 0 520 540" role="img" aria-labelledby="ring-title">
+          <title id="ring-title">A key ring holding tags for Split, PDF tools, CV builder and QR codes, with the Keyring key mascot hanging in the middle</title>
+          <!-- doodles -->
+          <path d="M40 70 q10 -16 20 0 t20 0" fill="none" stroke="var(--coral)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M455 60 l10 -18 M470 76 l20 -6 M462 92 l14 12" fill="none" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+          <!-- the ring: an ink outline around a brass band -->
+          <circle cx="260" cy="150" r="104" fill="none" stroke="var(--line)" stroke-width="26"/>
+          <circle cx="260" cy="150" r="104" fill="none" stroke="var(--brass)" stroke-width="13"/>
+          <path d="M214 57 q22 -12 46 -11" fill="none" stroke="var(--card)" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+
+          <!-- tags, each hung from a point on the ring -->
+          <g transform="translate(166 196) rotate(46)"><g class="swing">
+            <path d="M0 0 V34" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-78" y="30" width="156" height="66" rx="16" fill="var(--sky)" stroke="var(--line)" stroke-width="5"/>
+            <circle cx="0" cy="44" r="6.5" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>
+            <text class="tag-text" x="0" y="80" text-anchor="middle">CV builder</text>
+          </g></g>
+          <g transform="translate(206 234) rotate(18)"><g class="swing">
+            <path d="M0 0 V96" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-70" y="92" width="140" height="66" rx="16" fill="var(--brass)" stroke="var(--line)" stroke-width="5"/>
+            <circle cx="0" cy="106" r="6.5" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>
+            <text class="tag-text" x="0" y="142" text-anchor="middle">Split</text>
+          </g></g>
+          <g transform="translate(316 232) rotate(-20)"><g class="swing">
+            <path d="M0 0 V110" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-74" y="106" width="148" height="66" rx="16" fill="var(--coral)" stroke="var(--line)" stroke-width="5"/>
+            <circle cx="0" cy="120" r="6.5" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>
+            <text class="tag-text" x="0" y="156" text-anchor="middle">PDF tools</text>
+          </g></g>
+          <g transform="translate(356 192) rotate(-48)"><g class="swing">
+            <path d="M0 0 V30" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-74" y="26" width="148" height="66" rx="16" fill="var(--pink)" stroke="var(--line)" stroke-width="5"/>
+            <circle cx="0" cy="40" r="6.5" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>
+            <text class="tag-text" x="0" y="76" text-anchor="middle">QR codes</text>
+          </g></g>
+
+          <!-- the mascot, hanging by its hole -->
+          <g transform="translate(260 252) rotate(-6)"><g class="swing">
+            <g transform="translate(-72 -26) scale(1.2)">
+              <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--brass)" stroke="var(--line)" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="60" cy="54" r="42" fill="var(--brass)" stroke="var(--line)" stroke-width="5"/>
+              <circle cx="60" cy="22" r="7" fill="var(--paper)" stroke="var(--line)" stroke-width="4"/>
+              <circle cx="36" cy="64" r="6" fill="var(--coral)" opacity=".7"/><circle cx="84" cy="64" r="6" fill="var(--coral)" opacity=".7"/>
+              <circle cx="47" cy="50" r="5.5" fill="var(--on-accent)"/>
+              <path d="M66 51 q7 -7 14 0" fill="none" stroke="var(--on-accent)" stroke-width="5" stroke-linecap="round"/>
+              <path d="M44 65 Q60 82 77 64" fill="var(--on-accent)" stroke="var(--on-accent)" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M56 72 q6 7 12 1" fill="var(--coral)"/>
+            </g>
+          </g></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Promise strip ======================= -->
+  <section class="promise" id="promise" aria-labelledby="promise-title">
+    <h2 id="promise-title" class="sr-only">Our promise</h2>
+    <div class="wrap">
+      <div class="promise__item">
+        <span class="promise__icon" style="background: var(--brass)" data-icon="noAccount"></span>
+        <h3>No sign-up</h3>
+        <p>No accounts, no emails, no passwords. Open a tool and go.</p>
+      </div>
+      <div class="promise__item">
+        <span class="promise__icon" style="background: var(--sky)" data-icon="lock"></span>
+        <h3>Nothing we can read</h3>
+        <p>Your files stay on your device. Anything shared is locked before it leaves.</p>
+      </div>
+      <div class="promise__item">
+        <span class="promise__icon" style="background: var(--mint)" data-icon="trace"></span>
+        <h3>Nothing left behind</h3>
+        <p>No cookies, no tracking. Shared things delete themselves.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Tool library ======================= -->
+  <section class="section" id="tools" aria-labelledby="tools-title">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">The toolbox</span>
+        <h2 id="tools-title">Pick a tool</h2>
+        <p>One is ready now and more are on the way. Each one does a single job well, with nothing to sign up for.</p>
+      </div>
+
+      <div class="finder">
+        <div class="search">
+          <label class="sr-only" for="tool-search">Search the tools</label>
+          <span data-icon="search"></span>
+          <input id="tool-search" type="search" placeholder="Find a tool, e.g. merge PDF" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="results-note">
+        </div>
+        <div class="chips" role="group" aria-label="Filter by category" id="chips"></div>
+        <p class="results-note" id="results-note" aria-live="polite"></p>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <h3>Nothing yet. Tell us what to build.</h3>
+        <p>We couldn't find a tool for that. If it's a small job that shouldn't need an account, we'd like to hear about it.</p>
+        <a class="btn btn--primary" data-suggest href="#">Suggest a tool</a>
+      </div>
+
+      <div class="grid" id="tool-grid">
+        <noscript>
+          <a class="card" href="/split" style="--c: var(--brass)">
+            <div class="card__body"><span class="card__cat">Money</span><h3 class="card__name">Split</h3><p class="card__desc">Share costs with friends, flatmates or a whole trip. One link, everyone taps their name.</p><span class="card__cta">Open Split →</span></div>
+          </a>
+        </noscript>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= How it works ======================= -->
+  <section class="section" id="how" aria-labelledby="how-title" style="padding-top: 0">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">How it works</span>
+        <h2 id="how-title">Every tool, the same promise</h2>
+      </div>
+      <ol class="steps">
+        <li class="step"><span class="step__num" style="--c: var(--brass)" aria-hidden="true">1</span><h3>Pick a tool</h3><p>Open it and start. No forms about you.</p></li>
+        <li class="step"><span class="step__num" style="--c: var(--sky)" aria-hidden="true">2</span><h3>It stays with you</h3><p>Most tools run entirely on your device, so nothing is uploaded.</p></li>
+        <li class="step"><span class="step__num" style="--c: var(--coral)" aria-hidden="true">3</span><h3>Sharing? It's sealed</h3><p>Tools you share with others lock everything on your phone first, and the key lives only in your link.</p></li>
+        <li class="step"><span class="step__num" style="--c: var(--mint)" aria-hidden="true">4</span><h3>Leave no trace</h3><p>End a session and it's deleted, or it deletes itself after 30 days.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ======================= Comparison ======================= -->
+  <section class="section" aria-labelledby="compare-title" style="padding-top: 0">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">Side by side</span>
+        <h2 id="compare-title">Same job, less hassle</h2>
+      </div>
+      <div class="table-box" role="region" aria-labelledby="compare-title" tabindex="0">
+        <table class="compare">
+          <thead>
+            <tr><th scope="col"><span class="sr-only">What you get</span></th><th scope="col">The usual app</th><th scope="col">Any Keyring tool</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Getting started</th><td><span class="no">Download, sign up, verify your email</span></td><td><span class="yes">Open it and go</span></td></tr>
+            <tr><th scope="row">Your files</th><td><span class="no">Uploaded to their servers</span></td><td><span class="yes">Stay on your device</span></td></tr>
+            <tr><th scope="row">Who you are</th><td><span class="no">Email, password, profile</span></td><td><span class="yes">Nobody needs to know</span></td></tr>
+            <tr><th scope="row">At the last step</th><td><span class="no">Pay to download</span></td><td><span class="yes">Free, no catch</span></td></tr>
+            <tr><th scope="row">Ads</th><td><span class="no">Often</span></td><td><span class="yes">Never</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= FAQ ======================= -->
+  <section class="section" id="faq" aria-labelledby="faq-title" style="padding-top: 0">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">FAQ</span>
+        <h2 id="faq-title">Fair questions</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Are the tools free?</summary>
+          <p>The basics of every tool are free for good. Some tools may have a small one-off unlock for extras. No ads, and we never sell data. We don't have any to sell.</p>
+        </details>
+        <details>
+          <summary>Do my files get uploaded?</summary>
+          <p>For most tools, no. They run in your browser, on your device. Tools you share with other people store a locked, encrypted copy that only your link can open.</p>
+        </details>
+        <details>
+          <summary>What if I lose a share link?</summary>
+          <p>The link is the key, so keep it safe. We can't recover it, because we can't open it.</p>
+        </details>
+        <details>
+          <summary>How do payments work?</summary>
+          <p>Through Stripe. We never see your card, and your purchase isn't linked to what you made.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Final call to action ======================= -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <h2 id="cta-title">Go on. Leave no trace.</h2>
+      <p>Pick a tool and get the job done. No account, no email, nothing to clean up after.</p>
+      <div class="hero__actions">
+        <a class="btn btn--ink" href="#tools">Browse the tools</a>
+        <a class="btn" data-suggest href="#">Suggest a tool</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ======================= Footer ======================= -->
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="logo" href="/" style="margin: 0">Keyring</a>
+    <ul class="foot-links">
+      <li><a href="#tools">All tools</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a data-feedback href="#">Feedback</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="/stats">Our numbers</a></li>
+      <li><a href="/guides/split-holiday-costs">Guides</a></li>
+    </ul>
+    <p class="foot-note">No cookies. No tracking. No trace.</p>
+  </div>
+</footer>
+</body>
+</html>

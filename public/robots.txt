@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# Group links hold nothing readable without their key, but keep them out of search anyway.
+Disallow: /g/
+Disallow: /api/
+
+Sitemap: https://keyring.site/sitemap.xml

@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import { handle, MAX_BLOB_CHARS, TTL_SECONDS, type Env } from './handler';
+import { deriveKeys, newGroupId, newGroupKey, newOwnerToken, seal, sha256B64u } from '../../src/sync/crypto';
+
+/** In-memory stand-in for Workers KV. Records TTLs so we can check them. */
+function fakeKV() {
+  const store = new Map<string, { value: string; metadata: unknown; ttl?: number }>();
+  const kv = {
+    store,
+    async getWithMetadata(key: string) {
+      const e = store.get(key);
+      return { value: e?.value ?? null, metadata: e?.metadata ?? null };
+    },
+    async put(key: string, value: string, opts: { metadata?: unknown; expirationTtl?: number } = {}) {
+      store.set(key, { value, metadata: opts.metadata, ttl: opts.expirationTtl });
+    },
+    async delete(key: string) {
+      store.delete(key);
+    },
+  };
+  return kv;
+}
+
+async function setup() {
+  const kv = fakeKV();
+  const env = { BLOBS: kv, ALLOWED_ORIGINS: 'https://keyring.pages.dev' } as unknown as Env;
+  const id = newGroupId();
+  const keys = await deriveKeys(id, newGroupKey());
+  const owner = newOwnerToken();
+  const call = (method: string, body?: unknown, headers: Record<string, string> = {}) =>
+    handle(new Request(`https://api.example/api/blob/${id}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  const create = async () =>
+    call('PUT', { baseRev: 0, ciphertext: await seal(keys, { n: 0 }), writeHash: await sha256B64u(keys.writeToken), ownerHash: await sha256B64u(owner) });
+  const auth = { Authorization: `Bearer ${keys.writeToken}` };
+  return { kv, env, id, keys, owner, call, create, auth };
+}
+
+describe('worker', () => {
+  it('creates, reads and stores only ciphertext with a 30-day TTL', async () => {
+    const t = await setup();
+    expect((await t.create()).status).toBe(200);
+    const got = await t.call('GET');
+    expect(got.status).toBe(200);
+    const body = (await got.json()) as { rev: number; ciphertext: string };
+    expect(body.rev).toBe(1);
+    const stored = t.kv.store.get(t.id)!;
+    expect(stored.ttl).toBe(TTL_SECONDS);
+    expect(stored.value).toBe(body.ciphertext);
+    expect(JSON.stringify(stored)).not.toContain(t.keys.writeToken);
+    expect(JSON.stringify(stored)).not.toContain(t.owner);
+  });
+
+  it('returns 304 when polling an unchanged blob', async () => {
+    const t = await setup();
+    await t.create();
+    expect((await t.call('GET', undefined, { 'If-None-Match': '"1"' })).status).toBe(304);
+  });
+
+  it('requires the write token and the current rev to update', async () => {
+    const t = await setup();
+    await t.create();
+    const ct = await seal(t.keys, { n: 1 });
+    expect((await t.call('PUT', { baseRev: 1, ciphertext: ct })).status).toBe(403);
+    expect((await t.call('PUT', { baseRev: 1, ciphertext: ct }, { Authorization: 'Bearer nope' })).status).toBe(403);
+    const ok = await t.call('PUT', { baseRev: 1, ciphertext: ct }, t.auth);
+    expect(await ok.json()).toEqual({ rev: 2 });
+    const stale = await t.call('PUT', { baseRev: 1, ciphertext: ct }, t.auth);
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toEqual({ error: 'conflict', rev: 2 });
+  });
+
+  it('refuses to create over an existing group without the write token', async () => {
+    const t = await setup();
+    await t.create();
+    expect((await t.create()).status).toBe(403);
+  });
+
+  it('only the owner token can delete', async () => {
+    const t = await setup();
+    await t.create();
+    expect((await t.call('DELETE', undefined, { 'X-Owner-Token': t.keys.writeToken })).status).toBe(403);
+    expect((await t.call('DELETE', undefined, { 'X-Owner-Token': t.owner })).status).toBe(204);
+    expect((await t.call('GET')).status).toBe(404);
+  });
+
+  it('rejects oversized blobs, bad ids and junk', async () => {
+    const t = await setup();
+    const big = 'A'.repeat(MAX_BLOB_CHARS + 1);
+    expect((await t.call('PUT', { baseRev: 0, ciphertext: big })).status).toBe(413);
+    expect((await t.call('PUT', { baseRev: 0, ciphertext: 'not base64!' })).status).toBe(400);
+    const bad = await handle(new Request('https://api.example/api/blob/short'), t.env);
+    expect(bad.status).toBe(400);
+  });
+
+  it('applies the rate limiter to writes', async () => {
+    const t = await setup();
+    (t.env as { WRITE_LIMITER?: unknown }).WRITE_LIMITER = { limit: async () => ({ success: false }) };
+    expect((await t.create()).status).toBe(429);
+    expect((await t.call('GET')).status).toBe(404);
+  });
+
+  it('only sends CORS headers to allowed origins', async () => {
+    const t = await setup();
+    const ok = await handle(new Request(`https://api.example/api/blob/${t.id}`, { method: 'OPTIONS', headers: { Origin: 'https://keyring.pages.dev' } }), t.env);
+    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('https://keyring.pages.dev');
+    const no = await handle(new Request(`https://api.example/api/blob/${t.id}`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } }), t.env);
+    expect(no.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+});
+
+describe('anonymous analytics', () => {
+  function statsEnv() {
+    const added: { day: string; names: string[] }[] = [];
+    const stub = {
+      add: async (day: string, names: string[]) => void added.push({ day, names }),
+      read: async () => ({ days: ['2026-12-01'], counts: { group_created: { '2026-12-01': 2 } } }),
+    };
+    const env = { BLOBS: fakeKV(), STATS: { idFromName: () => 'g', get: () => stub } } as unknown as Env;
+    return { env, added };
+  }
+  const beacon = (env: Env, body: unknown, headers: Record<string, string> = {}) =>
+    handle(new Request('https://k.site/api/e', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
+
+  it('counts only known event names, and ignores any text sent with them', async () => {
+    const { env, added } = statsEnv();
+    const res = await beacon(env, { e: ['cost_added_quick', 'hello', 'tool_want:pdf', 'cost_added_quick'], q: 'rota for flatmates' });
+    expect(res.status).toBe(204);
+    expect(added).toEqual([{ day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), names: ['cost_added_quick', 'tool_want:pdf', 'cost_added_quick'] }]);
+    expect(JSON.stringify(added)).not.toContain('flatmates');
+  });
+
+  it('ignores junk bodies', async () => {
+    const { env, added } = statsEnv();
+    await beacon(env, 'not json');
+    await beacon(env, { e: ['nope'] });
+    expect(added).toHaveLength(0);
+  });
+
+  it('respects Global Privacy Control and Do Not Track', async () => {
+    const { env, added } = statsEnv();
+    await beacon(env, { e: ['home_view'] }, { 'Sec-GPC': '1' });
+    await beacon(env, { e: ['home_view'] }, { DNT: '1' });
+    expect(added).toHaveLength(0);
+  });
+
+  it('counts groups created, opened and ended on the server, never polling', async () => {
+    const { env, added } = statsEnv();
+    const id = newGroupId();
+    const keys = await deriveKeys(id, newGroupKey());
+    const owner = newOwnerToken();
+    const call = (method: string, body?: unknown, headers: Record<string, string> = {}) =>
+      handle(new Request(`https://k.site/api/blob/${id}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+    await call('PUT', { baseRev: 0, ciphertext: await seal(keys, { a: 1 }), writeHash: await sha256B64u(keys.writeToken), ownerHash: await sha256B64u(owner) });
+    await call('GET', undefined, { 'X-Keyring-Open': '1' });
+    await call('GET', undefined, { 'If-None-Match': '"1"' });
+    await call('GET');
+    await call('DELETE', undefined, { 'X-Keyring-Open': '1', 'X-Owner-Token': owner });
+    expect(added.map((a) => a.names[0])).toEqual(['group_created', 'group_opened', 'group_ended']);
+    // Nothing that identifies the group is ever passed to the counter.
+    expect(JSON.stringify(added)).not.toContain(id);
+  });
+
+  it('stats are public, cached, and limited to set periods', async () => {
+    const { env } = statsEnv();
+    const ok = await handle(new Request('https://k.site/api/stats?days=60'), env);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('Cache-Control')).toBe('public, max-age=300');
+    const body = (await ok.json()) as { counts: object; searches?: unknown };
+    expect(body.counts).toEqual({ group_created: { '2026-12-01': 2 } });
+    expect(body.searches).toBeUndefined();
+    const odd = (await (await handle(new Request('https://k.site/api/stats?days=9999'), env)).json()) as { from: string; to: string };
+    expect((Date.parse(odd.to) - Date.parse(odd.from)) / 86_400_000).toBe(59);
+    expect((await handle(new Request('https://k.site/api/stats', { method: 'POST' }), env)).status).toBe(405);
+  });
+});
+
+describe("don't count this device", () => {
+  it('skips all counting for requests marked X-Keyring-No-Count', async () => {
+    const added: string[][] = [];
+    const stub = { add: async (_d: string, names: string[]) => void added.push(names), read: async () => ({ days: [], counts: {} }) };
+    const env = { BLOBS: fakeKV(), STATS: { idFromName: () => 'g', get: () => stub } } as unknown as Env;
+    const id = newGroupId();
+    const keys = await deriveKeys(id, newGroupKey());
+    const h = { 'X-Keyring-No-Count': '1' };
+    await handle(new Request(`https://k.site/api/blob/${id}`, { method: 'PUT', headers: h, body: JSON.stringify({ baseRev: 0, ciphertext: await seal(keys, { a: 1 }), writeHash: await sha256B64u(keys.writeToken), ownerHash: await sha256B64u(newOwnerToken()) }) }), env);
+    await handle(new Request(`https://k.site/api/blob/${id}`, { headers: { ...h, 'X-Keyring-Open': '1' } }), env);
+    await handle(new Request('https://k.site/api/e', { method: 'POST', headers: h, body: JSON.stringify({ e: ['home_view'] }) }), env);
+    expect(added).toEqual([]);
+    // Without the header, the same open is counted.
+    await handle(new Request(`https://k.site/api/blob/${id}`, { headers: { 'X-Keyring-Open': '1' } }), env);
+    expect(added).toEqual([['group_opened']]);
+  });
+});

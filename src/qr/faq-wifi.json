@@ -1,0 +1,26 @@
+[
+  {
+    "q": "Does a Wi-Fi QR code work on iPhone and Android?",
+    "a": "Yes. On iPhone, open the Camera and point it at the code, then tap the Wi-Fi prompt. Most Android phones do the same from the camera or Google Lens."
+  },
+  {
+    "q": "Is it safe to put my Wi-Fi password in a QR code?",
+    "a": "Anyone who scans the code can join your network, the same as if you told them the password. For holiday lets, cafés and offices, use a guest network if your router has one."
+  },
+  {
+    "q": "Does Keyring see my Wi-Fi password?",
+    "a": "No. The code is made on your phone or computer. Your network name and password never leave your device."
+  },
+  {
+    "q": "What if I change my Wi-Fi password?",
+    "a": "Make a new code. The password is inside the pattern, so the old code will keep trying the old password."
+  },
+  {
+    "q": "Will the code expire?",
+    "a": "No. It's a static code with your Wi-Fi details inside, so there's nothing to switch off. It works until you change your network name or password."
+  },
+  {
+    "q": "My network is hidden. Will it still work?",
+    "a": "Tick \"Hidden network\" before downloading, so phones know to look for it."
+  }
+]

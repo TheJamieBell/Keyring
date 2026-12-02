@@ -1,0 +1,83 @@
+# Decisions
+
+## 2026-11-24: style guide v0.1 signed off
+
+All five open questions accepted as proposed:
+
+1. Type: Bricolage Grotesque (display, money) with Figtree (body), self-hosted.
+2. Group colours: sun, sky, bubblegum, tangerine, pistachio, lilac.
+3. Dark mode: cream outlines with muted tan hard shadows.
+4. Mascot: a key whose round bow is its face. Final drawing still to do; current SVG is the placeholder.
+5. Emoji: kept for the group emoji. Cost rows use the title's first letter in a tile rather than emoji.
+
+## 2026-11-24: sync security beyond the plan
+
+- Writes need a token derived from the link key; the server stores only its SHA-256 hash. Knowing the group ID alone (e.g. from a log) is not enough to overwrite.
+- Ending a session needs a separate owner token kept only on the creator's device.
+- Stored ciphertext is padded to 1 KiB steps; the group ID is bound as AES-GCM additional data.
+- KV is eventually consistent, so rev checks are best-effort. Edits are saved as re-appliable operations on top of the latest version, so a conflict means retry, not data loss. Move to a Durable Object if near-simultaneous writes ever drop changes.
+
+## 2026-11-24: one Worker instead of Pages + Worker
+
+Cloudflare's dashboard now steers new sites to Workers with static assets, and Pages was hard to find. The `keyring-sync` Worker serves the built site from `dist/` and handles `/api/*`. Same origin means no cross-site requests in production. Still free; static file requests don't run the Worker.
+
+## 2026-11-25: Keyring homepage
+
+- `/` is the Keyring homepage; Split moved to `/split` as the real app (not a placeholder), with `/g/*` links unchanged.
+- Hosting stays on the single Worker, not Pages.
+- The homepage uses its own tokens (`src/home/home.css`): paper #F6F1E7, brass #FFC93C, 3px outlines, Bricolage Grotesque + DM Sans. Split still uses its signed-off tokens (Figtree, 2.5px outlines). Aligning the two is a follow-up.
+
+## 2026-11-26: "everyone" includes people who join later
+
+A cost split with everyone, or everyone except a few named people, is stored as `everyoneExcept` and shared by whoever is in the group now, including later joiners. A cost for named people ("for Priya and me", or when most people are untoggled) stays fixed. Costs saved before this change keep their fixed list. Trade-off: someone added weeks later shares older "everyone" costs; they can be untoggled when editing.
+
+## 2026-11-26: Split main screen v2
+
+From journey testing (see the "Split App Customer Journey Screens" artifact):
+- The main screen leads with your next step (pay someone, get paid, or square) and a "How we got this" breakdown. Your own payments come first; everyone else's balances and payments are folded away.
+- Costs: the main screen shows up to 4 costs still being paid back; the rest, including settled ones, are under "See all costs". Tapping a cost shows each person's share and whether they've settled it.
+- A cost counts as settled for a person once their money in (bills paid + repayments sent − received) covers their shares, oldest cost first. So adding a new cost never reopens costs that were already paid off.
+- The group keeps an activity log (`activity`, max 300 entries) of every add, edit, delete, restore, payment and join. Groups made before this get a log rebuilt from their costs and payments.
+- Members record `joinedAt` when someone first picks the name on a phone; the join screen marks those names and asks before a second phone takes one.
+- Deleting a cost or payment is instant with Undo, rather than a confirmation step.
+
+## 2026-11-26: anonymous analytics
+
+- Plain daily totals only: (day, event name, count) in one SQLite Durable Object (`worker/src/stats.ts`). No group id, person, device, page address, referrer or IP is stored or sent.
+- Event names must be on the allowlist in `src/analytics/events.ts`; the server drops anything else. Homepage searches with no result are kept as cleaned short phrases (anything with @, /, links or 4+ digits is thrown away).
+- The browser batches names to `/api/e` every few seconds. Do Not Track / Global Privacy Control = nothing sent (checked in the browser and on the server).
+- Server-side counts: groups created, opened (first load only, marked with `X-Keyring-Open`), saved, ended, conflicts, too large, rate limited.
+- Private dashboard at `/stats`, data from `/api/stats` behind the `STATS_KEY` secret. Without the secret the API is off.
+- Cloudflare Web Analytics stays on the homepage and 404 only, never on Split pages.
+
+## 2026-11-29: stats are public, search text dropped
+
+- `/stats` ("Keyring in numbers") is public: no key. `/api/stats` serves the totals, cached 5 minutes, for fixed periods only (14, 60 or 180 days).
+- Search phrases are no longer collected. Only "a search found nothing" is counted; what people type never leaves their device. Any stored phrases are dropped by the Stats object on its next start.
+- The homepage footer links to the stats ("Our numbers").
+
+## 2026-11-30: "don't count this device"
+
+The stats page has a per-browser switch (localStorage `keyring.nocount`). When on, `track()` sends nothing and API calls carry `X-Keyring-No-Count: 1`, so the server skips its own counts too. It doesn't affect Cloudflare Web Analytics on the homepage.
+
+## 2026-11-30: search and AI-search basics
+
+- Clean URLs (`/split`, `/guides/...`, no trailing slash) to match canonical links; the Worker fetches `/split` for group pages.
+- Guides are generated static pages from `scripts/guides.json` (`scripts/build-guides.mjs`, runs before every build), with Article + FAQ markup. The same script writes the sitemap and the Split page's FAQ markup from `src/content/split-faq.json`.
+- `/split` shows "How it works", the FAQ and guide links below the create form.
+- `public/llms.txt` describes Keyring for AI assistants. Keyword plan in `docs/seo-keywords.md`.
+- keyring.site was previously owned; Google had crawled old content in June 2026. Search Console verified (personal account) and re-indexing requested on 30 Nov.
+
+## 2026-12-02: Keyring QR (second tool)
+
+- Live at `/qr`. Static codes only: the content goes straight into the pattern, so codes never expire and nothing passes through Keyring. No redirects, no scan counts.
+- Made entirely in the browser with `qrcode-generator` (MIT); text is encoded as UTF-8 (the library's default drops non-Latin-1). Every code is read back with `jsqr` (Apache-2.0, loaded only when needed) before download, and the page says if phones may struggle.
+- Kinds: link (adds https:// when missing), Wi-Fi (standard `WIFI:` format with escaping), text. Looks: 6 colour presets plus custom colours, square/rounded/dots (styled shapes fill their whole square; gaps broke scanning). Downloads: PNG (about 1024px), SVG, copy image.
+- No third-party scripts on `/qr` (a test enforces it). Anonymous counts only: page views, downloads by format and kind, copies, failed scan checks.
+- Next for QR: contact cards, a logo in the middle, an A4 sheet of codes.
+
+## 2026-12-02: positioning after competitor research
+
+- Titles lead with what competitors don't claim: "Free Encrypted Bill Splitter for Groups, No Account", "Free Private Online Tools, No Account Needed", "Free QR Code Generator: Never Expires, No Tracking".
+- QR guides and `/qr/wifi` added. Guides are tool-aware (`tool` in `scripts/guides.json`); `/qr/wifi` is generated from `qr/index.html` (edit that, not the copy).
+- Plan and status: `docs/seo-plan.md`.
