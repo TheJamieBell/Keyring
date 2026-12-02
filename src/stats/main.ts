@@ -11,6 +11,12 @@ import { EVENTS, VARIANTS, VARIANT_LABELS } from '../analytics/events';
 import { TOOLS } from '../tools';
 import { isNoCount, setNoCount } from '../analytics/track';
 
+const SOURCE_LABELS: Record<string, string> = {
+  email: 'Email', reddit: 'Reddit', hn: 'Hacker News', producthunt: 'Product Hunt', indiehackers: 'Indie Hackers', devto: 'dev.to',
+  alternativeto: 'AlternativeTo', saashub: 'SaaSHub', x: 'X', linkedin: 'LinkedIn', facebook: 'Facebook', whatsapp: 'WhatsApp',
+  qr: 'A printed QR code', other: 'Other tagged links',
+};
+
 interface Data {
   days: string[];
   counts: Record<string, Record<string, number>>;
@@ -306,6 +312,7 @@ async function show(fromForm = false) {
       dailyChart('Homepage views', 'From our own count (Cloudflare has referrers)', series(data, ['home_view'], now), now),
       panel('From homepage to paid back', 'Totals for the period, with % of the step before.', funnel),
       panel('What people want next', '"I want this" on coming-soon tools', hbars(want)),
+      panel('Where tagged links brought people', 'Visits from links with ?utm_source=… (only the source is counted)', hbars(variantRows('arrived', (v) => SOURCE_LABELS[v] ?? v).sort((a, b) => b.n - a.n))),
       panel('Group sizes', 'People in a group when it was created', hbars(variantRows('group_size'))),
       panel('Are groups still used later?', 'Age of the group each time one was reopened', hbars(variantRows('open_age', (v) => ({ today: 'Same day', '1-7d': '1 to 7 days old', '8-30d': '8 to 30 days old' })[v] ?? v))),
       panel('How costs get added', '', hbars([{ label: 'Quick add', n: S(['cost_added_quick']) }, { label: 'Form', n: S(['cost_added_form']) }, { label: 'Edited later', n: S(['cost_edited']) }, { label: 'Deleted', n: S(['cost_deleted']) }, { label: 'Delete undone', n: S(['cost_undo']) }])),

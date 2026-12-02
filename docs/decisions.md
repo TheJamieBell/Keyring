@@ -97,3 +97,10 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - `/stats` asks for a password, and `/api/stats` returns the totals only with the right one (header `X-Stats-Password`). The password is a Cloudflare Worker secret, `STATS_PASSWORD`, never in this repository. With no secret set, the stats stay locked.
 - Ten tries a minute per IP (`STATS_LIMITER`). Responses are never cached. The page is `noindex` and out of the sitemap, and the "Our numbers" footer links are gone.
 - The privacy page and README no longer say the totals are public. What we count is still fully listed in `src/analytics/events.ts`.
+
+## 2 Dec 2026: Tagged links show where visits came from
+
+- Links like `keyring.site/qr?utm_source=email` (or `?from=reddit`) count `arrived:<source>` once on the homepage, guides, QR and the Split start page. Never on group links.
+- Only sources from the fixed `SOURCES` list in `src/analytics/events.ts` are counted, with a few aliases (twitter → x, hackernews → hn). Anything else counts as `other`. Campaign names and other link text are never sent.
+- The tag is removed from the address bar straight away, so links people copy and pass on don't carry it.
+- Shown on the stats page as "Where tagged links brought people".

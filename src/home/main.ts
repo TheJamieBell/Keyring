@@ -8,6 +8,7 @@ import './home.css';
 import { CATEGORIES, FEEDBACK_URL, SUGGEST_URL, TOOLS, isNew, matchesSearch, sortTools, type Tool, type ToolCategory } from '../tools';
 import { ICONS } from './icons';
 import { track, trackSearchMiss } from '../analytics/track';
+import { trackArrival } from '../analytics/source';
 import type { EventName } from '../analytics/events';
 
 /* ---------- Tiny element helper: strings always become text nodes ---------- */
@@ -38,6 +39,7 @@ function setExternal(a: HTMLAnchorElement, href: string, event: EventName) {
   a.addEventListener('click', () => track(event));
 }
 track('home_view');
+trackArrival();
 
 /* ---------- Cards ---------- */
 function toolCard(t: Tool): HTMLElement {

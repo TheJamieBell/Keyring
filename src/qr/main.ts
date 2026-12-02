@@ -8,6 +8,7 @@ import '@fontsource-variable/dm-sans';
 import '../home/home.css';
 import './qr.css';
 import { track } from '../analytics/track';
+import { trackArrival } from '../analytics/source';
 import type { EventName } from '../analytics/events';
 import FAQ_ALL from './faq.json';
 import FAQ_WIFI from './faq-wifi.json';
@@ -46,6 +47,7 @@ const SWATCHES: [string, string, string][] = [
 ];
 
 track('qr_view');
+trackArrival();
 
 /* ---------- What goes in the code ---------- */
 

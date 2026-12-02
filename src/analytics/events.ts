@@ -74,6 +74,9 @@ export const EVENTS = {
   qr_copy: 'QR image copied',
 } as const;
 
+/** Where a visit came from, when the link was tagged (?utm_source=… or ?from=…). See source.ts. */
+export const SOURCES = ['email', 'reddit', 'hn', 'producthunt', 'indiehackers', 'devto', 'alternativeto', 'saashub', 'x', 'linkedin', 'facebook', 'whatsapp', 'qr', 'other'] as const;
+
 /** Events with a small fixed set of variants. */
 export const VARIANTS = {
   tool_open: TOOLS.filter((t) => t.status === 'live').map((t) => t.id),
@@ -84,6 +87,7 @@ export const VARIANTS = {
   guide_view: GUIDES.map((g) => g.slug),
   qr_download: ['png', 'svg'],
   qr_kind: ['link', 'wifi', 'text'],
+  arrived: SOURCES,
 } as const;
 
 export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
@@ -95,6 +99,7 @@ export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
   guide_view: 'Guide page views',
   qr_download: 'QR codes downloaded',
   qr_kind: 'Kind of QR code downloaded',
+  arrived: 'Arrived from a tagged link',
 };
 
 export type FixedEvent = keyof typeof EVENTS;
