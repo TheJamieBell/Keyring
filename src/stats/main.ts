@@ -16,7 +16,7 @@ import './stats.css';
 import { EVENTS, VARIANTS, VARIANT_LABELS } from '../analytics/events';
 import { isNoCount, setNoCount } from '../analytics/track';
 import {
-  KIND_LABELS, SOURCE_LABELS, insights, measures, pageLabel, pageTitle, report, series, shortUrl, toolName,
+  KIND_LABELS, SOURCE_LABELS, dayList, insights, measures, pageLabel, pageTitle, report, series, shortUrl, toolName,
   type Data, type Insight, type Measures, type Search, type SearchReport,
 } from './insights';
 
@@ -91,7 +91,8 @@ function lockScreen(message?: string) {
 function dailyChart(title: string, sub: string, values: number[], days: string[]) {
   const W = 560, H = 160, padL = 28, padB = 22, padT = 8;
   const max = Math.max(1, ...values);
-  const nice = max <= 5 ? max : Math.ceil(max / 5) * 5;
+  // Round the top of the axis so the halfway line is a whole number.
+  const nice = max <= 1 ? 1 : max <= 10 ? Math.ceil(max / 2) * 2 : Math.ceil(max / 10) * 10;
   const bw = (W - padL) / values.length;
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}: ${values.reduce((a, b) => a + b, 0)} in total` });
   for (const f of nice >= 4 ? [0, 0.5, 1] : [0, 1]) {
@@ -257,7 +258,8 @@ function searchSetup(s: Search, onRetry: () => void) {
 function searchSection(s: SearchReport) {
   const t = s.totals, p = s.prevTotals;
   const vs = 'previous 28 days';
-  const days = s.daily.map((d) => d.date).filter((d) => d >= s.from);
+  // Every day of the period, with zeros where Google has no row.
+  const days = dayList(s.from, s.to);
   const byDay = new Map(s.daily.map((d) => [d.date, d]));
   const queries = [...s.queries].sort((a, b) => b.impressions - a.impressions);
   const near = queries.filter((q) => q.position >= 8 && q.position <= 20);
@@ -284,8 +286,8 @@ function searchSection(s: SearchReport) {
     el(
       'div',
       { class: 'panels' },
-      days.length ? dailyChart('Shown in Google', 'Impressions per day', days.map((d) => byDay.get(d)?.impressions ?? 0), days) : null,
-      days.length ? dailyChart('Clicks from Google', 'Per day', days.map((d) => byDay.get(d)?.clicks ?? 0), days) : null,
+      dailyChart('Shown in Google', 'Impressions per day', days.map((d) => byDay.get(d)?.impressions ?? 0), days),
+      dailyChart('Clicks from Google', 'Per day', days.map((d) => byDay.get(d)?.clicks ?? 0), days),
     ),
     panel('Searches that show Keyring', 'Top 30 by impressions, with the page Google chose. "Before" is the position in the previous 28 days.', table(qCols, queries.slice(0, 30).map(qRow), 'No searches yet. New sites can take a few weeks to appear.')),
     near.length ? panel('Nearly on page one', 'Positions 8 to 20: the quickest wins. Strengthen these pages for these searches.', table(qCols, near.slice(0, 15).map(qRow))) : null,
