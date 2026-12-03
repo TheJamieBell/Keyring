@@ -4,8 +4,10 @@
  */
 import { netBalances, participants } from '../../core/balances';
 import { costView, coverage, type PersonStatus } from '../../core/insights';
-import type { Expense, Id } from '../../core/model';
-import { parseAmount } from '../../core/money';
+import { CURRENCIES, convert, crossRate, digits, formatRate, impliedRate, type Rates } from '../../core/currency';
+import type { Expense, ForeignAmount, Group, Id } from '../../core/model';
+import { formatMoney, parseAmount, toInput } from '../../core/money';
+import { loadRates } from '../../sync/rates';
 import { newId } from '../../core/ops';
 import { parseQuickAdd } from '../../core/quickadd';
 import { totalSpent } from '../../core/summary';
@@ -44,7 +46,7 @@ export function costRow(ctx: Ctx, e: Expense, settled = false) {
       'span',
       { class: 'row__main' },
       h('span', { class: 'row__title' }, e.title),
-      h('span', { class: 'row__sub' }, `${who(e.paidBy)} paid · ${people}`),
+      h('span', { class: 'row__sub' }, `${who(e.paidBy)} paid${e.fx ? ` ${formatMoney(e.fx.amount, e.fx.currency)}` : ''} · ${people}`),
       h('span', null, badge),
     ),
     h('span', { class: 'row__amt' }, h('span', { class: 'money money--md' }, money(e.amount)), h('span', { class: 'row__chev', 'aria-hidden': 'true' }, '›')),
@@ -111,6 +113,7 @@ export function costSheet(ctx: Ctx, id: string) {
       { class: 'cost-head' },
       h('span', { class: 'money money--lg' }, money(e.amount)),
       h('span', null, `${who(e.paidBy)} paid · added by ${e.createdBy === me ? 'you' : name(e.createdBy)} on ${added}`),
+      e.fx ? h('span', { class: 'small muted' }, fxLine(e.fx, g.currency)) : null,
       view.settled ? h('span', { class: 'badge badge--owed' }, 'Everyone in this cost is settled up') : null,
     ),
     h(
@@ -161,6 +164,39 @@ function deleteCost(ctx: Ctx, e: Expense) {
   });
 }
 
+/* ---------- Other currencies ---------- */
+
+const shortDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+/** "Paid €48, converted at €1 = £0.8321 (European Central Bank rate, 2 Dec)." */
+export function fxLine(fx: ForeignAmount, base: string): string {
+  const one = formatMoney(10 ** digits(fx.currency), fx.currency);
+  const where = fx.source === 'own' ? "the payer's bank rate" : `European Central Bank rate${fx.date ? `, ${shortDate(fx.date)}` : ''}`;
+  return `Paid ${formatMoney(fx.amount, fx.currency)}, converted at ${one} = ${symbolOf(base)}${formatRate(fx.rate)} (${where}).`;
+}
+
+/** The group's currency first, then ones this group has used (most recent first), then the rest A to Z. */
+function currencyOrder(g: Group): string[] {
+  const used = [...g.expenses].sort((a, b) => b.createdAt - a.createdAt).map((e) => e.fx?.currency).filter((c): c is string => !!c);
+  return [...new Set([g.currency, ...used, ...Object.keys(CURRENCIES).sort()])];
+}
+
+/** The currency of the most recently added cost: on a trip abroad, most costs are in the same one. */
+function lastCurrency(g: Group): string {
+  const last = [...g.expenses].sort((a, b) => b.createdAt - a.createdAt)[0];
+  return last?.fx?.currency ?? g.currency;
+}
+
+/** Just the symbol, e.g. "€", "$", "¥". */
+function symbolOf(code: string): string {
+  try {
+    const parts = new Intl.NumberFormat('en-GB', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0);
+    return parts.find((p) => p.type === 'currency')?.value ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /* ---------- Add or edit ---------- */
 
 /**
@@ -172,7 +208,10 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
   const me = ctx.me!;
   const money = moneyOf(g);
   const { name } = namer(g, me);
-  const symbol = money(0).replace(/[\d.,\s]/g, '') || '£';
+  const base = g.currency;
+  let cur = existing ? (existing.fx?.currency ?? base) : lastCurrency(g);
+  let rates: Rates | null = null;
+  let ratesFailed = false;
   const allIds = g.members.map((m) => m.id);
   // Pick up anyone who joined on another phone before this cost is saved.
   void ctx.session.refresh();
@@ -185,7 +224,19 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
 
   const quick = h('input', { class: 'input', id: 'quick', type: 'text', placeholder: '48 dinner, everyone except Jo', autocomplete: 'off', enterkeyhint: 'done' });
   const chips = h('div', { class: 'parsed', 'aria-live': 'polite' });
-  const amount = h('input', { class: 'input amount-input', id: 'amount', type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off', value: existing ? (existing.amount / 100).toFixed(2) : '' });
+  const amount = h('input', { class: 'input amount-input', id: 'amount', type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off', value: existing ? (existing.fx ? toInput(existing.fx.amount, digits(existing.fx.currency)) : toInput(existing.amount)) : '' });
+  const currency = h(
+    'select',
+    { class: 'input currency-select', id: 'currency', 'aria-label': 'Currency' },
+    currencyOrder(g).map((c) => h('option', { value: c, title: CURRENCIES[c] ?? c }, c)),
+  ) as HTMLSelectElement;
+  currency.value = cur;
+  const wrap = h('div', { class: 'money-wrap' }, amount);
+  // Shown for other currencies: what it comes to in the group's currency, and the bank's figure if they have it.
+  const fxNote = h('p', { class: 'small muted', 'aria-live': 'polite' });
+  const bank = h('input', { class: 'input', id: 'bank', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: existing?.fx?.source === 'own' ? toInput(existing.amount) : '' });
+  const bankField = h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'bank' }, `What it cost in ${base}, if your bank shows it`), bank, h('p', { class: 'small muted' }, 'Use this to match your statement exactly. Otherwise we use the European Central Bank rate.'));
+  const fxBox = h('div', { class: 'stack fx-box' }, fxNote, bankField);
   const title = h('input', { class: 'input', id: 'title', type: 'text', maxlength: 60, placeholder: 'Dinner, taxi, tickets…', autocomplete: 'off', value: existing?.title ?? '' });
   const error = h('p', { class: 'error-text', role: 'alert' });
 
@@ -237,14 +288,60 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
         h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(among.has(m.id)), onclick: () => { if (among.has(m.id)) among.delete(m.id); else among.add(m.id); draw(); } }, m.id === me ? `${m.name} (you)` : m.name),
       ),
     );
-    const p = parseAmount(amount.value);
+    const p = converted().amount;
     each.textContent = p && among.size ? `${money(Math.round(p / among.size))} each for ${among.size} ${among.size === 1 ? 'person' : 'people'}.` : '';
+    drawFx();
   };
   amount.addEventListener('input', draw);
+  bank.addEventListener('input', draw);
+  currency.addEventListener('change', () => setCurrency(currency.value));
+
+  /**
+   * What this cost comes to in the group's currency, and how. For the group's own
+   * currency it's just the typed amount. Otherwise: the bank's figure if given,
+   * else the stored rate when editing (so a cost doesn't change on its own), else today's ECB rate.
+   */
+  function converted(): { amount: number | null; fx?: ForeignAmount; problem?: string } {
+    if (cur === base) return { amount: parseAmount(amount.value) };
+    const foreign = parseAmount(amount.value, digits(cur));
+    if (!foreign) return { amount: null };
+    const own = bank.value.trim() ? parseAmount(bank.value) : null;
+    if (bank.value.trim() && !own) return { amount: null, problem: `Type what it cost in ${base} like 41.30, or leave it empty.` };
+    if (own) return { amount: own, fx: { currency: cur, amount: foreign, rate: impliedRate(foreign, cur, own, base), source: 'own' } };
+    const kept = existing?.fx?.currency === cur && existing.fx.source === 'ecb' ? existing.fx : null;
+    if (kept) return { amount: convert(foreign, cur, base, kept.rate), fx: { ...kept, amount: foreign } };
+    const rate = rates && crossRate(rates, cur, base);
+    if (!rate) return { amount: null, problem: ratesFailed ? `We couldn't get today's exchange rates. Type what it cost in ${base} below.` : 'Getting today’s exchange rate…' };
+    return { amount: convert(foreign, cur, base, rate), fx: { currency: cur, amount: foreign, rate, source: 'ecb', date: rates!.date } };
+  }
+
+  function drawFx() {
+    wrap.setAttribute('data-symbol', symbolOf(cur));
+    amount.placeholder = digits(cur) ? '0.00' : '0';
+    fxBox.hidden = cur === base;
+    if (cur === base) return;
+    const c = converted();
+    fxNote.textContent = c.problem ?? (c.amount && c.fx ? `Comes to ${money(c.amount)}. ${fxLine(c.fx, base).replace(/^Paid [^,]+, c/, 'C')}` : `Type the amount in ${cur}. We'll convert it to ${base}.`);
+  }
+
+  function setCurrency(code: string) {
+    cur = code;
+    currency.value = code;
+    if (cur !== base && !rates) {
+      void loadRates().then((r) => {
+        rates = r;
+        ratesFailed = !r;
+        draw();
+      });
+    }
+    draw();
+  }
 
   quick.addEventListener('input', () => {
-    const d = parseQuickAdd(quick.value, g.members, me);
-    if (d.amount !== null) amount.value = (d.amount / 100).toFixed(2);
+    const d = parseQuickAdd(quick.value, g.members, me, base);
+    // A typed currency ("€48", "£12") picks it; a plain number keeps whichever is picked.
+    if (d.currency && d.currency !== cur) setCurrency(d.currency);
+    if (d.amount !== null) amount.value = toInput(d.amount, digits(d.currency ?? cur));
     if (d.title) title.value = d.title;
     paidBy = d.paidBy ?? me;
     among = new Set(d.among);
@@ -260,20 +357,26 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
     existing
       ? null
       : h('div', { class: 'field quick-field' }, h('label', { class: 'field__label', for: 'quick' }, 'Quick add: type it like you’d say it'), quick, chips),
-    h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'amount' }, 'How much'), h('div', { class: 'money-wrap', 'data-symbol': symbol }, amount)),
+    h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'amount' }, 'How much'), h('div', { class: 'amount-row' }, currency, wrap)),
+    fxBox,
     h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'title' }, 'What for'), title),
     h('div', { class: 'stack' }, payerPill, payerPanel, splitPill, splitPanel, each),
     error,
     save,
   );
-  draw();
+  setCurrency(cur);
 
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const pence = parseAmount(amount.value);
+    const c = converted();
+    const pence = c.amount;
     const t = title.value.trim() || 'Something';
     if (!pence) {
-      error.textContent = 'How much was it? Type an amount like 48 or 12.50.';
+      if (c.problem) {
+        error.textContent = c.problem;
+        return bank.focus();
+      }
+      error.textContent = digits(cur) ? 'How much was it? Type an amount like 48 or 12.50.' : 'How much was it? Type an amount like 3000.';
       return amount.focus();
     }
     if (pence > 10_000_000) return void (error.textContent = 'That looks too big. Check the amount.');
@@ -299,6 +402,7 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
       createdAt: existing?.createdAt ?? now,
       createdBy: existing?.createdBy ?? me,
       updatedAt: now,
+      ...(c.fx ? { fx: c.fx } : {}),
     };
     ctx.session.update(
       { t: 'putExpense', expense },

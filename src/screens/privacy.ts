@@ -33,6 +33,7 @@ export function renderPrivacy(root: HTMLElement) {
           'ul',
           null,
           h('li', null, 'Whoever starts the group can end it. That deletes it from our server straight away.'),
+          h('li', null, "Costs in another currency are converted on your phone. It fetches the European Central Bank's daily rates from our server: the same list for everyone, so the request says nothing about your group, its amounts or its currencies."),
           h('li', null, 'Groups nobody touches for 30 days delete themselves.'),
           h('li', null, "Your phone remembers which groups you're in, on this device only. You can forget a group at any time."),
         ),

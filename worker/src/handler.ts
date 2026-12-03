@@ -6,6 +6,7 @@
  *                          Authorization: Bearer <writeToken>   (not needed on first create)
  *                          → { rev } or 409 { rev } if baseRev is stale
  *   DELETE /api/blob/:id   X-Owner-Token: <ownerToken>  → 204
+ *   GET    /api/rates      → the ECB daily exchange rates (same for everyone)
  *
  * No logging of requests or content. The only things kept per group are the
  * ciphertext, a revision number and two SHA-256 hashes of random tokens.
@@ -19,6 +20,7 @@
 import { isEvent, MAX_BATCH } from '../../src/analytics/events';
 import type { StatsRead } from './stats';
 import { searchReport, type GscEnv } from './gsc';
+import { fetchRates } from './rates';
 
 export interface RateLimiter {
   limit(opts: { key: string }): Promise<{ success: boolean }>;
@@ -48,6 +50,8 @@ export interface Env extends GscEnv {
   STATS_LIMITER?: RateLimiter;
   /** Comma-separated origins allowed to call the API, e.g. "https://keyring.pages.dev". */
   ALLOWED_ORIGINS?: string;
+  /** Tests only: stands in for fetch when calling outside sites (the ECB). */
+  FETCH?: typeof fetch;
 }
 
 interface Meta {
@@ -159,6 +163,32 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
     // Only names are read. Anything else in the body (older app versions sent search text) is ignored.
     count(env, ctx, names);
     return empty(204);
+  }
+
+  // Exchange rates for costs in other currencies. The same for everyone; counts nothing.
+  if (url.pathname === '/api/rates') {
+    if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
+    const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+    const fresh = new Request(`${url.origin}/__cache/rates-v1`);
+    const lastGood = new Request(`${url.origin}/__cache/rates-last-good-v1`);
+    const pub = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...cors(req, env) };
+    const hit = await cache?.match(fresh);
+    if (hit) return new Response(hit.body, { status: 200, headers: pub });
+    const rates = await fetchRates(env.FETCH ?? fetch);
+    if (rates) {
+      const body = JSON.stringify(rates);
+      if (cache) {
+        const put = Promise.all([
+          cache.put(fresh, new Response(body, { headers: { 'Cache-Control': 'public, max-age=21600' } })),
+          cache.put(lastGood, new Response(body, { headers: { 'Cache-Control': 'public, max-age=604800' } })),
+        ]);
+        ctx?.waitUntil(put);
+      }
+      return new Response(body, { status: 200, headers: pub });
+    }
+    const stale = await cache?.match(lastGood);
+    if (stale) return new Response(stale.body, { status: 200, headers: { ...pub, 'Cache-Control': 'public, max-age=600' } });
+    return json(502, { error: 'rates_unavailable' });
   }
 
   // Private stats (keyring.site/stats): our anonymous daily totals, and Google Search Console.

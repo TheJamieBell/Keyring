@@ -35,7 +35,7 @@ describe('matchMember', () => {
 describe('parseQuickAdd', () => {
   it('the headline example', () => {
     expect(p('48 dinner, everyone except Jo')).toEqual({
-      amount: 4800, title: 'Dinner', among: all.filter((id) => id !== 'jo'), mode: 'except', paidBy: null, unknown: [],
+      amount: 4800, title: 'Dinner', among: all.filter((id) => id !== 'jo'), mode: 'except', paidBy: null, unknown: [], currency: null,
     });
   });
 
@@ -83,12 +83,44 @@ describe('parseQuickAdd', () => {
   });
 
   it('copes with no amount and no title', () => {
-    expect(p('')).toEqual({ amount: null, title: '', among: all, mode: 'everyone', paidBy: null, unknown: [] });
+    expect(p('')).toEqual({ amount: null, currency: null, title: '', among: all, mode: 'everyone', paidBy: null, unknown: [] });
     expect(p('coffee').amount).toBeNull();
   });
 
   it('does not eat words that merely contain keywords', () => {
     expect(p('40 forest walk tickets').title).toBe('Forest walk tickets');
     expect(p('40 forest walk tickets').among).toEqual(all);
+  });
+});
+
+describe('quick add in other currencies', () => {
+  const q = (s: string, cur = 'GBP') => parseQuickAdd(s, members, 'sam', cur);
+
+  it('reads symbols, codes and words next to the amount', () => {
+    expect(q('€48 dinner')).toMatchObject({ amount: 4800, currency: 'EUR', title: 'Dinner' });
+    expect(q('48€ dinner')).toMatchObject({ amount: 4800, currency: 'EUR', title: 'Dinner' });
+    expect(q('dinner 48 euros, everyone except Jo')).toMatchObject({ amount: 4800, currency: 'EUR', title: 'Dinner', mode: 'except' });
+    expect(q('USD 20 taxi')).toMatchObject({ amount: 2000, currency: 'USD', title: 'Taxi' });
+    expect(q('20usd taxi')).toMatchObject({ amount: 2000, currency: 'USD', title: 'Taxi' });
+    expect(q('$20 taxi')).toMatchObject({ amount: 2000, currency: 'USD' });
+  });
+
+  it('uses whole units for yen', () => {
+    expect(q('¥3000 ramen')).toMatchObject({ amount: 3000, currency: 'JPY', title: 'Ramen' });
+    expect(q('3000 yen ramen')).toMatchObject({ amount: 3000, currency: 'JPY', title: 'Ramen' });
+  });
+
+  it("reads the group's own currency too, and plain numbers as no currency", () => {
+    expect(q('£12.50 taxi')).toMatchObject({ amount: 1250, currency: 'GBP' });
+    expect(q('12.50 taxi')).toMatchObject({ amount: 1250, currency: null });
+    expect(q('€30 museum', 'EUR')).toMatchObject({ amount: 3000, currency: 'EUR' });
+    // In an Australian-dollar group, "$" means Australian dollars.
+    expect(q('$20 taxi', 'AUD')).toMatchObject({ amount: 2000, currency: 'AUD' });
+  });
+
+  it('does not take ordinary words for currencies', () => {
+    expect(q('48 for Sam and Alex')).toMatchObject({ amount: 4800, currency: null });
+    expect(q('pizza 2nd night 30')).toMatchObject({ amount: 3000, currency: null });
+    expect(q('try 30 karting')).toMatchObject({ amount: 3000, currency: null });
   });
 });

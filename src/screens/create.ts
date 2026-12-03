@@ -2,6 +2,7 @@
  * Homepage = create a group. One big question, then emoji, colour and people.
  * Ends with the sealing moment and the link to share.
  */
+import { CURRENCIES, GROUP_CURRENCIES, localCurrency } from '../core/currency';
 import { GROUP_COLOURS, GROUP_EMOJI, MAX_MEMBERS, setGroupColour } from '../config';
 import { SCHEMA_VERSION, type Group, type Member } from '../core/model';
 import { newId } from '../core/ops';
@@ -29,6 +30,13 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   const submit = h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'submit' }, 'Seal it');
 
   const emojiPicker = h('div', { class: 'picker', role: 'group', 'aria-label': 'Emoji' });
+  // The currency balances are worked out in. Costs in other currencies are converted into it.
+  const currencySelect = h(
+    'select',
+    { class: 'input', id: 'group-currency' },
+    GROUP_CURRENCIES.map((c) => h('option', { value: c }, `${c}, ${CURRENCIES[c]}`)),
+  ) as HTMLSelectElement;
+  currencySelect.value = localCurrency();
   const drawEmoji = () =>
     replace(
       emojiPicker,
@@ -102,10 +110,17 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     h(
       'details',
       { class: 'fold' },
-      h('summary', null, h('span', null, 'Make it yours'), h('span', { class: 'small muted' }, 'Emoji and colour')),
+      h('summary', null, h('span', null, 'Make it yours'), h('span', { class: 'small muted' }, 'Emoji, colour and currency')),
       h('div', { class: 'stack', style: { paddingTop: 'var(--s3)' } },
         h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Pick an emoji'), emojiPicker),
         h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'And a colour'), colourPicker),
+        h(
+          'div',
+          { class: 'field' },
+          h('label', { class: 'field__label', for: 'group-currency' }, 'Currency'),
+          currencySelect,
+          h('span', { class: 'field__hint' }, 'Balances are shown in this. You can still add costs in any other currency: they’re converted when you add them.'),
+        ),
       ),
     ),
     error,
@@ -132,7 +147,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     const now = Date.now();
     const me: Member = { id: newId(), name: you, joinedAt: now };
     const group: Group = {
-      schema: SCHEMA_VERSION, name, emoji, colour, currency: 'GBP', createdAt: now,
+      schema: SCHEMA_VERSION, name, emoji, colour, currency: currencySelect.value, createdAt: now,
       members: [me, ...others.map((n) => ({ id: newId(), name: n }))],
       expenses: [], settlements: [],
       activity: [{ id: newId(), at: now, by: me.id, t: 'created' }],

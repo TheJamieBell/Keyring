@@ -77,6 +77,25 @@ export interface Expense {
   createdAt: number;
   createdBy: Id;
   updatedAt: number;
+  /**
+   * Set when the cost was paid in another currency. `amount` above is always the
+   * group-currency figure (what balances use); this keeps what was actually paid
+   * and the rate used, so it can be shown and checked. Older app versions ignore it.
+   */
+  fx?: ForeignAmount;
+}
+
+export interface ForeignAmount {
+  /** ISO code, e.g. "EUR". */
+  currency: string;
+  /** What was paid, in that currency's minor units (cents; whole yen). */
+  amount: number;
+  /** Group-currency units per one unit of `currency`. */
+  rate: number;
+  /** 'ecb': the European Central Bank's daily reference rate. 'own': what the payer's bank charged. */
+  source: 'ecb' | 'own';
+  /** For ECB rates, the day they're from (YYYY-MM-DD). */
+  date?: string;
 }
 
 /** A repayment: `from` paid `to` back. */
@@ -95,7 +114,7 @@ export interface Group {
   emoji: string;
   /** One of the palette's group colours, by token name. */
   colour: string;
-  /** ISO 4217 code. Single currency at launch. */
+  /** ISO 4217 code: the currency balances are worked out in. Chosen when the group is started. */
   currency: string;
   createdAt: number;
   members: Member[];

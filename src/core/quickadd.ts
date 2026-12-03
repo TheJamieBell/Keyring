@@ -10,10 +10,14 @@
  * can show it and let the person fix it. The default is always "everyone".
  */
 import type { Id, Member } from './model';
+import { currencyFromToken, digits } from './currency';
 import { parseAmount } from './money';
 
 export interface QuickAddDraft {
+  /** In minor units of `currency` (or of the group's currency when that's null). */
   amount: number | null;
+  /** A currency that was typed ("€48", "48 euros", "USD 20", "£12"), or null if none was. */
+  currency: string | null;
   title: string;
   /** Who shares the cost. Defaults to every member. */
   among: Id[];
@@ -68,18 +72,43 @@ function tidyTitle(s: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
 
-export function parseQuickAdd(input: string, members: Member[], me: Id | null = null): QuickAddDraft {
+export function parseQuickAdd(input: string, members: Member[], me: Id | null = null, groupCurrency = 'GBP'): QuickAddDraft {
   const everyone = members.map((m) => m.id);
   const unknown: string[] = [];
   let text = ` ${input.trim()} `;
 
-  // 1. Amount: the first thing that looks like money.
+  // 1. Amount: the first thing that looks like money, with any currency typed next to it:
+  //    "€48", "48€", "48 euros", "EUR 48", "48eur", "¥3000", "$20".
   let amount: number | null = null;
-  const amountRe = /(?:^|\s)([£$€]?\d[\d,]*(?:\.\d{1,2})?)(?=[\s,]|$)/;
-  const am = amountRe.exec(text);
-  if (am) {
-    amount = parseAmount(am[1]!);
-    if (amount !== null) text = text.slice(0, am.index) + ' ' + text.slice(am.index + am[0].length);
+  let currency: string | null = null;
+  const amountRe = /(?:^|\s)(?:([A-Za-z]{3})\s?)?([£$€¥₩₹฿₺₪]?)(\d[\d,]*(?:\.\d{1,2})?)([£$€¥₩₹฿₺₪]|[A-Za-zł]+)?(?=[\s,]|$)/g;
+  for (let am = amountRe.exec(text); am; am = amountRe.exec(text)) {
+    const [whole, before, sym, num, after] = am;
+    const typed = (sym && currencyFromToken(sym, groupCurrency)) || (before && currencyFromToken(before, groupCurrency)) || null;
+    let cur = typed;
+    let end = am.index + whole.length;
+    let start = am.index;
+    if (before && !typed) start += before.length + 1; // a word like "for" before the number isn't a currency
+    let trailing: string | null = null;
+    if (after) {
+      trailing = currencyFromToken(after, groupCurrency);
+      if (!trailing) continue; // "48kg", "2nd": not an amount
+      cur ??= trailing;
+    } else {
+      // "48 euros": the next word.
+      const next = /^\s+([^\s,]+)/.exec(text.slice(end));
+      const w = next && !cur ? currencyFromToken(next[1]!, groupCurrency) : null;
+      if (w) {
+        cur = w;
+        end += next![0].length;
+      }
+    }
+    const parsed = parseAmount(num!, digits(cur ?? groupCurrency));
+    if (parsed === null) continue;
+    currency = cur;
+    amount = parsed;
+    text = text.slice(0, start) + ' ' + text.slice(end);
+    break;
   }
 
   // 2. Payer: "paid by Sam" anywhere, or "Sam paid" at the start.
@@ -130,5 +159,5 @@ export function parseQuickAdd(input: string, members: Member[], me: Id | null = 
     text = text.slice(0, cm.index);
   }
 
-  return { amount, title: tidyTitle(text), among, mode, paidBy, unknown };
+  return { amount, currency, title: tidyTitle(text), among, mode, paidBy, unknown };
 }

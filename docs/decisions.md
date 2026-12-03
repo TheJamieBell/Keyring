@@ -120,3 +120,12 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 ## 3 Dec 2026: Crawlers aren't counted
 
 - Search engine crawlers (Googlebot renders pages like a browser), link-preview fetchers and automated browsers (headless Chrome, Lighthouse, `navigator.webdriver`) send nothing. Matched on the user agent in `src/analytics/track.ts`, in the browser; the user agent itself is never sent.
+
+## 3 Dec 2026: Costs in other currencies
+
+- **A group has one currency**, chosen when it's started (guessed from the phone's region, GBP otherwise). Only currencies with two decimals can be group currencies, so balances and the exact-total rule stay in pence-style minor units.
+- **A cost can be in any of the 30 currencies the European Central Bank publishes.** It's converted when it's added. `Expense.amount` stays the group-currency figure that balances use; the new optional `Expense.fx` keeps what was paid (minor units of that currency: whole yen, cents), the rate and where it came from (`ecb` with its date, or `own`). Older app versions ignore `fx` and still add up correctly. It's saved through the existing `putExpense` op.
+- **Rates are fixed once added.** Editing a cost keeps its stored rate unless the currency changes, so balances never drift as rates move.
+- **"What it cost in GBP, if your bank shows it"** overrides the ECB rate, so the figure can match a statement exactly.
+- **Rates come from `/api/rates`** on our own Worker, which reads the ECB's daily XML and caches it (6 hours, with a week-old fallback). Everyone gets the same list; nothing about a group is sent, and nothing is counted. The phone only asks for it when a cost in another currency is being entered.
+- **Quick add** reads currencies next to the amount: symbols (€48, ¥3000), codes (USD 20, 20usd) and words (48 euros, 3000 yen). "$" means the group's own dollar when the group uses one. A typed currency picks it in the form; a plain number keeps whatever is picked, and a new cost starts in the currency of the last one added.
