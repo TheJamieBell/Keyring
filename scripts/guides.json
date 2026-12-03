@@ -203,7 +203,7 @@
       ],
       [
         "What about different currencies?",
-        "Keyring Split works in one currency per group for now. Add costs in pounds, or convert before adding."
+        "Pick the group's currency when you start it, then add each cost in whatever currency it was paid in: type \"€48 dinner\" or pick it from the list. Keyring converts it with the European Central Bank's daily rate, or you can enter what your bank actually charged so it matches your statement."
       ],
       [
         "Does it work offline in the mountains?",
@@ -243,7 +243,7 @@
       "Big groups where not everyone will install an app.",
       "Anyone who doesn't want an account or their spending stored somewhere readable."
     ],
-    "exampleResult": "If you need multiple currencies, receipt scanning or itemised bills today, a full app may suit you better. Those are on our list, but not built yet.",
+    "exampleResult": "If you need receipt scanning or itemised bills today, a full app may suit you better. Those are on our list, but not built yet. Costs in other currencies already work.",
     "tips": [
       "Use the wrap-up summary to post the final transfers in your group chat.",
       "Keep the link in the chat: it's the key to your group.",

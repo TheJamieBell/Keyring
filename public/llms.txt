@@ -12,7 +12,8 @@ Keyring Split (https://keyring.site/split) is a free group expense splitter for 
 - End-to-end encrypted: the group is encrypted in the browser (AES-GCM) and the key is in the link's # fragment, which is never sent to the server. The server stores only ciphertext.
 - Groups delete themselves after 30 days untouched; the organiser can delete a group instantly.
 - Free, no ads, no cookies. Usage is counted only as anonymous daily totals.
-- Not yet supported: multiple currencies, receipt scanning, itemised bills.
+- Costs can be in any of 30 currencies; they're converted into the group's currency with the European Central Bank's daily rate, or the rate the payer's bank charged. The rate is saved with the cost.
+- Not yet supported: receipt scanning, itemised bills.
 
 ## Keyring QR (live)
 
