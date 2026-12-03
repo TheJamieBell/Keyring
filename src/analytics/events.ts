@@ -74,8 +74,35 @@ export const EVENTS = {
   qr_copy: 'QR image copied',
 } as const;
 
-/** Where a visit came from, when the link was tagged (?utm_source=… or ?from=…). See source.ts. */
-export const SOURCES = ['email', 'reddit', 'hn', 'producthunt', 'indiehackers', 'devto', 'alternativeto', 'saashub', 'x', 'linkedin', 'facebook', 'whatsapp', 'qr', 'other'] as const;
+/**
+ * Where a visit came from. Set from a tagged link (?utm_source=…) or, failing that,
+ * from the kind of site the visitor clicked through from. Only these names are ever
+ * sent: never the referring address itself. See source.ts.
+ */
+export const SOURCE_KINDS = {
+  search: ['google', 'bing', 'duckduckgo', 'ecosia', 'yahoo', 'brave', 'search-other'],
+  ai: ['chatgpt', 'perplexity', 'claude', 'gemini', 'copilot'],
+  community: ['reddit', 'hn', 'producthunt', 'indiehackers', 'devto', 'github', 'alternativeto', 'saashub'],
+  social: ['x', 'linkedin', 'facebook', 'instagram', 'whatsapp'],
+  email: ['email'],
+  print: ['qr'],
+  direct: ['direct'],
+  other: ['referral', 'other'],
+} as const;
+export type SourceKind = keyof typeof SOURCE_KINDS;
+export const SOURCES = Object.values(SOURCE_KINDS).flat() as readonly string[];
+export const kindOf = (source: string): SourceKind =>
+  (Object.entries(SOURCE_KINDS).find(([, v]) => (v as readonly string[]).includes(source))?.[0] as SourceKind) ?? 'other';
+
+/** Pages a visit can land on, by id. Guides use their slug. */
+export const PAGES: Record<string, string> = {
+  home: '/',
+  split: '/split',
+  qr: '/qr',
+  'qr-wifi': '/qr/wifi',
+  privacy: '/privacy',
+  ...Object.fromEntries(GUIDES.map((g) => [g.slug, `/guides/${g.slug}`])),
+};
 
 /** Events with a small fixed set of variants. */
 export const VARIANTS = {
@@ -88,6 +115,8 @@ export const VARIANTS = {
   qr_download: ['png', 'svg'],
   qr_kind: ['link', 'wifi', 'text'],
   arrived: SOURCES,
+  landed: Object.keys(PAGES),
+  search_landing: Object.keys(PAGES),
 } as const;
 
 export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
@@ -99,7 +128,9 @@ export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
   guide_view: 'Guide page views',
   qr_download: 'QR codes downloaded',
   qr_kind: 'Kind of QR code downloaded',
-  arrived: 'Arrived from a tagged link',
+  arrived: 'Visits from outside, by where they came from',
+  landed: 'Visits from outside, by first page',
+  search_landing: 'Visits from search or AI, by first page',
 };
 
 export type FixedEvent = keyof typeof EVENTS;

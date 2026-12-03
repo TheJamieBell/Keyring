@@ -63,7 +63,7 @@ export function renderPrivacy(root: HTMLElement) {
 
         h('h2', null, 'What we count'),
         h('p', null, 'We keep plain daily totals of what happens, like "12 costs added today" or "3 groups created". Each one is just the name of the action and a number. No group, person, phone, page address or IP address is attached, and nothing from inside your group is ever sent.'),
-        h('p', null, 'If you arrive from a tagged link, like one ending in ?utm_source=email, we count only which of a fixed list of places it came from (such as "email" or "Reddit"), then remove the tag from the address. Nothing else in the link is sent.'),
+        h('p', null, 'When you arrive from another site, we count only which kind of site it was, from a fixed list (such as "Google", "Reddit" or "ChatGPT"), and which Keyring page you landed on. Search engines don\'t tell us what you searched for, and we never record the address you came from. A tagged link, like one ending in ?utm_source=email, is counted the same way, then the tag is removed from the address. None of this runs on group links.'),
         h('p', null, 'On the homepage we also count "I want this" taps and how often a search finds nothing, so we know what to build next. What you type in the search box never leaves your device.'),
         h('p', null, 'If your browser sends Do Not Track or Global Privacy Control, we count nothing at all. Every name we can count is listed in the public source code, and the server rejects anything else.'),
         h('p', null, "Separately, Cloudflare Web Analytics counts visits to the homepage and guides. It uses no cookies and doesn't track you across sites. It isn't loaded on Split or QR pages at all."),

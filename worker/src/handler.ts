@@ -18,6 +18,7 @@
 
 import { isEvent, MAX_BATCH } from '../../src/analytics/events';
 import type { StatsRead } from './stats';
+import { searchReport, type GscEnv } from './gsc';
 
 export interface RateLimiter {
   limit(opts: { key: string }): Promise<{ success: boolean }>;
@@ -33,7 +34,7 @@ export interface StatsNamespace {
   get(id: unknown): StatsStub;
 }
 
-export interface Env {
+export interface Env extends GscEnv {
   BLOBS: KVNamespace;
   /** Optional Workers rate-limiting binding. */
   WRITE_LIMITER?: RateLimiter;
@@ -157,11 +158,10 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
     return empty(204);
   }
 
-  // Stats: anonymous daily totals, for the owner only (keyring.site/stats).
-  // Needs the password in X-Stats-Password. Never cached anywhere.
-  if (url.pathname === '/api/stats') {
+  // Private stats (keyring.site/stats): our anonymous daily totals, and Google Search Console.
+  // Both need the password in X-Stats-Password, and are never cached in browsers.
+  if (url.pathname === '/api/stats' || url.pathname === '/api/search') {
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
-    if (!env.STATS) return json(404, { error: 'not_found' });
     if (env.STATS_LIMITER) {
       const { success } = await env.STATS_LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' });
       if (!success) return json(429, { error: 'slow_down' }, { 'Retry-After': '60', 'Cache-Control': 'no-store' });
@@ -169,13 +169,27 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
     if (!(await passwordOk(req.headers.get('X-Stats-Password'), env.STATS_PASSWORD))) {
       return json(401, { error: 'locked' }, { 'Cache-Control': 'no-store' });
     }
+    const priv = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
+
+    if (url.pathname === '/api/search') {
+      // Google's numbers change once a day at most: keep a copy for 6 hours (this Worker's cache only).
+      const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+      const key = new Request(`${url.origin}/__cache/search-console-v1`);
+      if (url.searchParams.get('fresh') !== '1') {
+        const hit = await cache?.match(key);
+        if (hit) return new Response(hit.body, { status: 200, headers: priv });
+      }
+      const report = await searchReport(env);
+      const body = JSON.stringify(report);
+      if (cache && report.connected) ctx?.waitUntil(cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' } })));
+      return new Response(body, { status: 200, headers: priv });
+    }
+
+    if (!env.STATS) return json(404, { error: 'not_found' });
     const days = STATS_RANGES.includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 60;
     const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
     const data = await env.STATS.get(env.STATS.idFromName('global')).read(from);
-    return new Response(JSON.stringify({ ...data, from, to: today() }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
-    });
+    return new Response(JSON.stringify({ ...data, from, to: today() }), { status: 200, headers: priv });
   }
 
   const m = /^\/api\/blob\/([^/]+)$/.exec(url.pathname);

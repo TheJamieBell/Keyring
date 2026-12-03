@@ -104,3 +104,10 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - Only sources from the fixed `SOURCES` list in `src/analytics/events.ts` are counted, with a few aliases (twitter → x, hackernews → hn). Anything else counts as `other`. Campaign names and other link text are never sent.
 - The tag is removed from the address bar straight away, so links people copy and pass on don't carry it.
 - Shown on the stats page as "Where tagged links brought people".
+
+## 3 Dec 2026: Stats overhaul, organic search and a report for Claude
+
+- **Where visits come from.** On arrival from outside (not between Keyring pages, not reloads, never on group links), the page counts `arrived:<source>` and `landed:<page>`, plus `search_landing:<page>` for search engines and AI assistants. The source comes from a tagged link first, else from the referrer's host, matched against a fixed list in `src/analytics/source.ts` (Google, Bing, ChatGPT, Reddit and so on); no referrer counts as `direct`, an unknown site as `referral`. Only the fixed name is ever sent, never the address. Look-alike hosts (google.com.evil.example) don't match.
+- **Google Search Console** is read by the Worker (`worker/src/gsc.ts`) with a read-only service account whose JSON key is the secret `GSC_SERVICE_ACCOUNT`. `/api/search` sits behind the stats password, returns two 28-day periods (totals, daily, search + page, pages, countries, devices), and is kept in the Worker's cache for 6 hours. We don't store it. Without the key the stats page shows the setup steps.
+- **The stats page** now opens with "What to look at": plain rules over the numbers (nearly on page one, on page one but unclicked, climbing, pages with no impressions, sources, funnel drop-offs, wants, errors). They're prompts, not verdicts.
+- **"Copy report for Claude"** (and Download) produces a Markdown summary of everything, including Search Console searches with their page and position, for pasting into a chat to get recommendations.

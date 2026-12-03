@@ -20,7 +20,7 @@
 .tile__d { font-size: 0.8125rem; font-weight: 700; color: var(--muted-2); }
 
 .panels { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); align-items: start; }
-.panel { background: var(--card); border: var(--b) solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.panel { background: var(--card); border: var(--b) solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .panel h3 { font-size: 1.125rem; }
 .panel__sub { font-size: 0.875rem; color: var(--muted-2); }
 
@@ -53,8 +53,12 @@
 .error { color: #b3361b; font-weight: 700; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .error { color: #ff9a80; } }
 
-.me { grid-template-columns: minmax(0, 1fr); }
-.me .btn { justify-self: start; }
+/* This device: one quiet line */
+.me { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 0.9375rem; font-weight: 600; }
+.me .btn { min-height: 44px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot--ok { background: var(--mint); outline: 2px solid var(--line); }
+.dot--warn { background: var(--coral, #ff7a59); outline: 2px solid var(--line); }
 
 /* Password screen */
 .pw { display: grid; gap: 12px; max-width: 420px; padding-block: 32px 48px; }
@@ -62,3 +66,39 @@
 .pw__input { min-height: 48px; padding: 0 14px; border: var(--b, 2.5px) solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; }
 .pw__error { color: var(--ink); font-weight: 700; }
 .pw .btn { justify-self: start; margin-top: 4px; }
+
+/* Overhaul: sections, jump links, report actions */
+.stats__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.stats__actions .btn { min-height: 44px; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { padding: 8px 14px; border: var(--b) solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; font-size: 0.9375rem; text-decoration: none; }
+.jump a:hover { background: var(--paper-2); }
+.sec { display: grid; gap: 16px; scroll-margin-top: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.sec > *, .stats > * { min-width: 0; }
+.sec > h2 { font-size: clamp(1.5rem, 4vw, 2rem); padding-top: 8px; border-top: var(--b) dashed var(--muted-2); }
+.stack { display: grid; gap: 18px; }
+
+/* What to look at */
+.insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.insight { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border: var(--b) solid var(--line); border-radius: var(--r); background: var(--card); }
+.insight b { display: block; font-size: 1rem; }
+.insight p { margin: 2px 0 0; font-size: 0.9375rem; color: var(--muted); }
+.insight__tag { min-width: 5.5em; text-align: center; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--line); font: 800 0.75rem/1.3 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-accent, #1b1a17); }
+.insight--act .insight__tag { background: var(--brass); }
+.insight--watch .insight__tag { background: var(--sky, #7cc4ff); }
+.insight--good .insight__tag { background: var(--mint); }
+
+/* Search Console setup */
+.setup .steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 8px; max-width: 72ch; }
+.setup .btn { justify-self: start; }
+.callout { border: var(--b) solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--paper-2); display: grid; gap: 4px; }
+.callout p { margin: 0; font-size: 0.9375rem; }
+.panel code, .callout code { overflow-wrap: anywhere; }
+
+/* Every event, folded */
+.every summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.every summary::-webkit-details-marker { display: none; }
+.every summary::after { content: '+'; font: 800 1.5rem var(--font-display); margin-left: auto; }
+.every[open] summary::after { content: '−'; }
+.every summary h2 { font-size: 1.25rem; }
+@media (max-width: 560px) { .hbar { grid-template-columns: minmax(0, 7.5rem) 1fr auto; } .table { font-size: 0.875rem; } }

@@ -1,7 +1,7 @@
 /**
  * Count an action. Sends only event names (from the allowlist in events.ts),
  * batched every few seconds to our own server. No cookies, no IDs, no page
- * address, no referrer. Browsers with Do Not Track or Global Privacy Control
+ * address, no referrer (source.ts sends only a fixed name for the kind of site, like "google"). Browsers with Do Not Track or Global Privacy Control
  * switched on send nothing at all.
  */
 import { MAX_BATCH, type EventName } from './events';

@@ -13,7 +13,7 @@ let current: GroupSession | undefined;
 let navId = 0;
 
 // Tagged links (?utm_source=…) to /split. Never on group links: those are only ever shared privately.
-if (!location.pathname.startsWith('/g/')) trackArrival();
+trackArrival();
 
 function route(state?: { justCreated?: boolean; session?: GroupSession }) {
   current?.stop();

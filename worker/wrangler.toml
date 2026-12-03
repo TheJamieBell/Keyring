@@ -58,3 +58,7 @@ new_sqlite_classes = ["Stats"]
 # The totals are at keyring.site/stats, behind a password. Set it as a Worker secret
 # named STATS_PASSWORD (Cloudflare: Worker > Settings > Variables and Secrets).
 # Without it the stats stay locked. Locally, put STATS_PASSWORD=... in worker/.dev.vars.
+#
+# Optional: Google Search Console on the stats page. Add the service account's JSON key
+# as a Worker secret named GSC_SERVICE_ACCOUNT (steps are on the stats page itself).
+# GSC_SITE can name the property; otherwise sc-domain:keyring.site is found automatically.
