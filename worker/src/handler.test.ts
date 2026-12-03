@@ -166,6 +166,7 @@ describe('anonymous analytics', () => {
     const get = (q: string, pw?: string) => handle(new Request(`https://k.site/api/stats${q}`, { headers: pw ? { 'X-Stats-Password': pw } : {} }), env);
     expect((await get('?days=60')).status).toBe(401);
     expect((await get('?days=60', 'wrong')).status).toBe(401);
+    expect((await get('?days=60', '  pw-for-tests\n')).status).toBe(200);
     const ok = await get('?days=60', 'pw-for-tests');
     expect(ok.status).toBe(200);
     expect(ok.headers.get('Cache-Control')).toBe('private, no-store');
@@ -179,6 +180,8 @@ describe('anonymous analytics', () => {
 
   it('stats stay locked when no password is set', async () => {
     const { env } = statsEnv();
+    const r = await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': 'x' } }), env);
+    expect(await r.json()).toEqual({ error: 'not_configured' });
     expect((await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': '' } }), env)).status).toBe(401);
     expect((await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': 'undefined' } }), env)).status).toBe(401);
   });

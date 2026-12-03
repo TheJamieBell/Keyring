@@ -111,3 +111,8 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - **Google Search Console** is read by the Worker (`worker/src/gsc.ts`) with a read-only service account whose JSON key is the secret `GSC_SERVICE_ACCOUNT`. `/api/search` sits behind the stats password, returns two 28-day periods (totals, daily, search + page, pages, countries, devices), and is kept in the Worker's cache for 6 hours. We don't store it. Without the key the stats page shows the setup steps.
 - **The stats page** now opens with "What to look at": plain rules over the numbers (nearly on page one, on page one but unclicked, climbing, pages with no impressions, sources, funnel drop-offs, wants, errors). They're prompts, not verdicts.
 - **"Copy report for Claude"** (and Download) produces a Markdown summary of everything, including Search Console searches with their page and position, for pasting into a chat to get recommendations.
+
+## 3 Dec 2026: Stats password survives deploys
+
+- `keep_vars = true` in `worker/wrangler.toml`, so a variable added in the Cloudflare dashboard isn't removed by the next deploy from GitHub. A Secret is still the right type for `STATS_PASSWORD`.
+- Spaces or line breaks around the password are ignored, and the page says plainly when no password is set on the server instead of "That password isn't right".

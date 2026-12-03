@@ -50,10 +50,14 @@ let password = pw.get();
 
 class Locked extends Error {}
 class TooMany extends Error {}
+class NotSet extends Error {}
 
 async function load(days: number): Promise<Data> {
   const res = await fetch(`/api/stats?days=${days}`, { headers: { 'X-Stats-Password': password }, cache: 'no-store' });
-  if (res.status === 401) throw new Locked();
+  if (res.status === 401) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw body.error === 'not_configured' ? new NotSet() : new Locked();
+  }
   if (res.status === 429) throw new TooMany();
   if (!res.ok) throw new Error('failed');
   return res.json();
@@ -321,6 +325,11 @@ async function show(fromForm = false, freshSearch = false) {
       return lockScreen(fromForm ? "That password isn't right." : undefined);
     }
     if (e instanceof TooMany) return lockScreen('Too many tries. Wait a minute, then try again.');
+    if (e instanceof NotSet) {
+      pw.set('');
+      password = '';
+      return lockScreen('No password is set on the server. In Cloudflare, add a Secret named STATS_PASSWORD to the keyring-sync Worker.');
+    }
     const retry = el('button', { type: 'button', class: 'btn' }, 'Try again');
     retry.addEventListener('click', () => void show());
     app.replaceChildren(el('h1', {}, 'Keyring in numbers'), el('p', { class: 'note' }, "Couldn't load the numbers just now."), retry);

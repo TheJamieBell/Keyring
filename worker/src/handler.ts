@@ -79,6 +79,9 @@ const STATS_RANGES = [14, 60, 180];
 
 /** Compares hashes, so the check takes the same time however much of a guess is right. No password set = locked. */
 async function passwordOk(given: string | null, expected: string | undefined): Promise<boolean> {
+  // Spaces or a line break pasted around the password don't count.
+  given = given?.trim() ?? null;
+  expected = expected?.trim();
   if (!expected || !given || given.length > 200) return false;
   const [a, b] = await Promise.all([given, expected].map((x) => crypto.subtle.digest('SHA-256', enc.encode(x))));
   const x = new Uint8Array(a!), y = new Uint8Array(b!);
@@ -166,6 +169,8 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
       const { success } = await env.STATS_LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' });
       if (!success) return json(429, { error: 'slow_down' }, { 'Retry-After': '60', 'Cache-Control': 'no-store' });
     }
+    // Say plainly when no password is set on the server, so it isn't mistaken for a typo.
+    if (!env.STATS_PASSWORD?.trim()) return json(401, { error: 'not_configured' }, { 'Cache-Control': 'no-store' });
     if (!(await passwordOk(req.headers.get('X-Stats-Password'), env.STATS_PASSWORD))) {
       return json(401, { error: 'locked' }, { 'Cache-Control': 'no-store' });
     }

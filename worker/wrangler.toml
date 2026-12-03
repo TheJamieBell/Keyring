@@ -1,5 +1,8 @@
 name = "keyring-sync"
 main = "src/index.ts"
+# Keep variables added in the Cloudflare dashboard when deploying from GitHub
+# (without this, each deploy removes any that aren't listed below).
+keep_vars = true
 compatibility_date = "2025-09-01"
 workers_dev = true
 
