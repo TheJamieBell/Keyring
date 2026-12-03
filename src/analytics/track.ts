@@ -29,9 +29,15 @@ export function setNoCount(on: boolean) {
   }
 }
 
+/** Search engine crawlers and automated browsers render pages too. Don't count them. */
+export const BOT_UA = /bot|crawl|spider|slurp|googlebot|bingbot|google-inspectiontool|mediapartners|adsbot|facebookexternalhit|embedly|preview|headlesschrome|lighthouse|pagespeed|chrome-lighthouse|phantomjs|puppeteer|playwright/i;
+export function isBot(ua: string, webdriver = false): boolean {
+  return webdriver || BOT_UA.test(ua);
+}
+
 function optedOut(): boolean {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean };
-  return n.globalPrivacyControl === true || n.doNotTrack === '1' || isNoCount();
+  return n.globalPrivacyControl === true || n.doNotTrack === '1' || isNoCount() || isBot(n.userAgent, n.webdriver === true);
 }
 
 function flush() {

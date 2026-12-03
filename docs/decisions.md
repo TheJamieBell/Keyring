@@ -116,3 +116,7 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 
 - `keep_vars = true` in `worker/wrangler.toml`, so a variable added in the Cloudflare dashboard isn't removed by the next deploy from GitHub. A Secret is still the right type for `STATS_PASSWORD`.
 - Spaces or line breaks around the password are ignored, and the page says plainly when no password is set on the server instead of "That password isn't right".
+
+## 3 Dec 2026: Crawlers aren't counted
+
+- Search engine crawlers (Googlebot renders pages like a browser), link-preview fetchers and automated browsers (headless Chrome, Lighthouse, `navigator.webdriver`) send nothing. Matched on the user agent in `src/analytics/track.ts`, in the browser; the user agent itself is never sent.
