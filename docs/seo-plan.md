@@ -7,14 +7,16 @@ From the competitor and SEO research (December 2026; the full report is kept out
 | # | When | Action | Status |
 |---|---|---|---|
 | 1 | Now | Search Console + Bing; sitemap; group links noindex; check manual actions and the previous owner's URLs and links | Mostly done; old URLs and links still to check in Search Console |
-| 2 | Dec | Publish the Split client and crypto source; rewrite /privacy as "how it works, how to check it" | Waiting on the decision to open-source |
-| 3 | Dec | Titles around unclaimed words (encrypted, no account, no tracking, auto-deletes); direct answer at the top of key pages | Done 2 Dec (/, /split, /qr) |
+| 2 | Dec | Publish the Split client and crypto source; rewrite /privacy as "how it works, how to check it" | Done: repo public (AGPL-3.0); /privacy explains how to check |
+| 3 | Dec | Static, crawlable HTML for /split; homepage says what's live (4 Dec) | Done |
+| 3a | Dec | Titles around unclaimed words (encrypted, no account, no tracking, auto-deletes); direct answer at the top of key pages | Done 2 Dec (/, /split, /qr) |
 | 4 | Dec | QR content: "Why did my QR code stop working?", "Static vs dynamic", Wi-Fi QR page | Done 2 Dec (/guides/..., /qr/wifi) |
-| 5 | Dec–Jan | AlternativeTo and SaaSHub listings; pitch "alternative to" listicles; answer existing threads with disclosure | To do |
+| 5 | Dec–Jan | AlternativeTo and SaaSHub listings; pitch "alternative to" listicles; answer existing threads with disclosure | In progress: AlternativeTo and Product Hunt copy ready (marketing pack) |
 | 6 | Dec–Jan | Push the ski guide; add a Tricount alternative page; add "split rent by room size" | To do |
 | 7 | Jan–Feb | Next tool: photo privacy + HEIC to JPG, on-device, one launch | To do |
 | 8 | Jan, if ready | CV builder: "Download your CV as a PDF free. No card, no account." | To do |
-| 9 | Feb–Apr | Split: multi-currency, then itemised bills | To do |
+| 9 | Feb–Apr | Split: multi-currency, then itemised bills | Multi-currency done 3 Dec; itemised bills to do |
+| 11 | Dec | Indexing push: Search Console Pages report and Request indexing for each sitemap URL; Bing Webmaster Tools (import from Search Console); Cloudflare Crawler Hints (IndexNow) on | To do |
 | 10 | Every 2 weeks | Read Search Console queries and Bing AI Performance; build only where there is demand; Secret Santa live by Oct 2027 | Ongoing |
 
 Notes:
