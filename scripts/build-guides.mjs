@@ -1,5 +1,5 @@
-// Builds the static guide pages, the sitemap, and the Split page's FAQ markup
-// from scripts/guides.json and src/content/split-faq.json. Runs before every build.
+// Builds the static guide pages, the sitemap, and the Split page's FAQ markup and
+// static content from scripts/guides.json and src/content/split-*.json. Runs before every build.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://keyring.site';
@@ -135,6 +135,39 @@ const splitPath = 'split/index.html';
 const split = readFileSync(splitPath, 'utf8');
 const block = `<!--FAQ-LD--><script type="application/ld+json">${json(ldFaq)}</script><!--/FAQ-LD-->`;
 writeFileSync(splitPath, /<!--FAQ-LD-->[\s\S]*?<!--\/FAQ-LD-->/.test(split) ? split.replace(/<!--FAQ-LD-->[\s\S]*?<!--\/FAQ-LD-->/, block) : split.replace('<meta name="twitter:card"', `${block}\n<meta name="twitter:card"`));
+
+// Static content for /split, inside <div id="app">, so the page has real text before
+// (or without) JavaScript: for search engines, link previews and AI crawlers. Built from the
+// same files the app renders, so they can't drift. The app replaces it when it starts.
+// The Worker removes it from group links (/g/...), which are served from this same file.
+const about = JSON.parse(readFileSync('src/content/split-about.json', 'utf8'));
+const staticSplit = `<!--SPLIT-STATIC--><main class="page prerender" id="prerender">
+<header class="topbar"><a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Keyring</a></header>
+<div class="stack create"><h1>${esc(about.title)}</h1>
+<p class="lede">${esc(about.lede)}</p></div>
+<section class="about stack" aria-labelledby="about-title">
+<h2 id="about-title">How Keyring Split works</h2>
+<ol class="about__steps">
+${about.steps.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join('\n')}
+</ol>
+<h2>Questions</h2>
+<div class="stack">
+${faq.map(({ q, a }) => `<details class="fold"><summary><span>${esc(q)}</span></summary><p class="muted">${esc(a)}</p></details>`).join('\n')}
+</div>
+<h2>Guides</h2>
+<ul class="about__guides">
+${guides.filter((g) => (g.tool ?? 'split') === 'split').map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join('\n')}
+</ul>
+</section>
+<footer class="foot"><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback?</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></footer>
+</main><!--/SPLIT-STATIC-->`;
+const split2 = readFileSync(splitPath, 'utf8');
+writeFileSync(
+  splitPath,
+  /<!--SPLIT-STATIC-->[\s\S]*?<!--\/SPLIT-STATIC-->/.test(split2)
+    ? split2.replace(/<!--SPLIT-STATIC-->[\s\S]*?<!--\/SPLIT-STATIC-->/, staticSplit)
+    : split2.replace('<div id="app"></div>', `<div id="app">${staticSplit}</div>`),
+);
 
 // FAQ markup on the QR page, from src/qr/faq.json
 const qrFaq = JSON.parse(readFileSync('src/qr/faq.json', 'utf8'));

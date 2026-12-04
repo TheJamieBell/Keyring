@@ -1,0 +1,10 @@
+{
+  "title": "What are we splitting?",
+  "lede": "A free, end-to-end encrypted bill splitter for groups. Share one link, everyone taps their name, no accounts. It deletes itself after 30 days.",
+  "steps": [
+    ["Make a group. ", "Name it and add everyone. Takes a minute."],
+    ["Share one link. ", "Post it in the group chat. Everyone taps their name. No app, no sign-up."],
+    ["Add what you paid. ", "Type \"48 dinner, everyone except Jo\" or use the form. Costs in other currencies are converted for you."],
+    ["Settle up. ", "Each person sees who to pay, in the fewest transfers."]
+  ]
+}

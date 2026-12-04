@@ -27,7 +27,41 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Keyring Split","url":"https://keyring.site/split","applicationCategory":"FinanceApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"description":"Split bills and trip costs with friends. One link, everyone taps their name. No app, no sign-up, end-to-end encrypted."}</script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><!--SPLIT-STATIC--><main class="page prerender" id="prerender">
+<header class="topbar"><a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Keyring</a></header>
+<div class="stack create"><h1>What are we splitting?</h1>
+<p class="lede">A free, end-to-end encrypted bill splitter for groups. Share one link, everyone taps their name, no accounts. It deletes itself after 30 days.</p></div>
+<section class="about stack" aria-labelledby="about-title">
+<h2 id="about-title">How Keyring Split works</h2>
+<ol class="about__steps">
+<li><b>Make a group. </b>Name it and add everyone. Takes a minute.</li>
+<li><b>Share one link. </b>Post it in the group chat. Everyone taps their name. No app, no sign-up.</li>
+<li><b>Add what you paid. </b>Type &quot;48 dinner, everyone except Jo&quot; or use the form. Costs in other currencies are converted for you.</li>
+<li><b>Settle up. </b>Each person sees who to pay, in the fewest transfers.</li>
+</ol>
+<h2>Questions</h2>
+<div class="stack">
+<details class="fold"><summary><span>Do my friends need to download an app or make an account?</span></summary><p class="muted">No. You share one link in the group chat. Each person opens it in their browser and taps their name. That's it: no app, no email, no password.</p></details>
+<details class="fold"><summary><span>Is Keyring Split free?</span></summary><p class="muted">Yes. Creating groups, adding costs, settling up and the wrap-up summary are free for good. There are no ads, and we never sell data. We don't have any to sell.</p></details>
+<details class="fold"><summary><span>Can you see what we spend?</span></summary><p class="muted">No. Your group is encrypted on your phone before it's saved, and the key is the part of your link after the # sign, which browsers never send to our server. We only ever store scrambled data we can't read.</p></details>
+<details class="fold"><summary><span>How does it work out who owes who?</span></summary><p class="muted">Everyone adds what they paid and who it was for. Keyring adds up each person's share to the penny, then works out the fewest bank transfers that settle everyone. Each person sees their own next step, like &quot;Pay Sam £46&quot;, and can tap &quot;How we got this&quot; to see the sums.</p></details>
+<details class="fold"><summary><span>Can we add costs in different currencies?</span></summary><p class="muted">Yes. Pick the group's currency when you start it; balances are shown in that. When you add a cost, choose the currency it was paid in, or type it like &quot;€48 dinner&quot;. Keyring converts it with the European Central Bank's daily rate, or you can type what your bank actually charged so it matches your statement. The rate is saved with the cost, so balances don't shift later.</p></details>
+<details class="fold"><summary><span>What if someone joins the group later?</span></summary><p class="muted">They tap &quot;I'm not on the list&quot; and add their name. Costs split with everyone include them automatically. Costs you split between named people stay with those people.</p></details>
+<details class="fold"><summary><span>What happens if I lose the link?</span></summary><p class="muted">The link is the key, so nobody can recover it, including us. Keep it in your group chat. Your phone also remembers the groups you've opened under &quot;Your groups&quot;.</p></details>
+<details class="fold"><summary><span>How long is a group kept?</span></summary><p class="muted">Until whoever started it ends it, which deletes it straight away, or until nobody has touched it for 30 days, when it deletes itself.</p></details>
+<details class="fold"><summary><span>Does it move money?</span></summary><p class="muted">No. You pay each other however you normally do, such as a bank transfer or cash, then tap &quot;I've paid&quot; so everyone's balance updates.</p></details>
+</div>
+<h2>Guides</h2>
+<ul class="about__guides">
+<li><a href="/guides/split-holiday-costs">How to split holiday costs with friends</a></li>
+<li><a href="/guides/split-bills-with-housemates">How to split bills with housemates</a></li>
+<li><a href="/guides/split-stag-and-hen-do-costs">How to split stag and hen do costs</a></li>
+<li><a href="/guides/split-ski-trip-costs">How to split ski trip costs</a></li>
+<li><a href="/guides/splitwise-alternative-no-sign-up">A Splitwise alternative with no sign-up</a></li>
+</ul>
+</section>
+<footer class="foot"><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback?</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></footer>
+</main><!--/SPLIT-STATIC--></div>
 <noscript><p style="padding:16px">Keyring needs JavaScript: your group is unlocked on your own device, never on our server.</p></noscript>
 <script type="module" src="/src/main.ts"></script>
 </body>

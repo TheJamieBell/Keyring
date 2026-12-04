@@ -11,6 +11,7 @@ import { GroupSession } from '../sync/session';
 import { h, replace } from '../ui/dom';
 import { footer, topbar } from './common';
 import FAQ from '../content/split-faq.json';
+import ABOUT from '../content/split-about.json';
 import GUIDES from '../../scripts/guides.json';
 import { groupSizeBucket } from '../analytics/events';
 import { track, trackOnce } from '../analytics/track';
@@ -95,8 +96,8 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   const form = h(
     'form',
     { class: 'stack create', novalidate: true },
-    h('label', { for: 'group-name' }, h('h1', null, 'What are we splitting?')),
-    h('p', { class: 'lede' }, 'A free, end-to-end encrypted bill splitter for groups. Share one link, everyone taps their name, no accounts. It deletes itself after 30 days.'),
+    h('label', { for: 'group-name' }, h('h1', null, ABOUT.title)),
+    h('p', { class: 'lede' }, ABOUT.lede),
     nameInput,
     h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'your-name' }, "Who's in? Start with you"), youInput),
     h(
@@ -203,10 +204,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     h(
       'ol',
       { class: 'about__steps' },
-      h('li', null, h('b', null, 'Make a group. '), 'Name it and add everyone. Takes a minute.'),
-      h('li', null, h('b', null, 'Share one link. '), 'Post it in the group chat. Everyone taps their name. No app, no sign-up.'),
-      h('li', null, h('b', null, 'Add what you paid. '), 'Type "48 dinner, everyone except Jo" or use the form.'),
-      h('li', null, h('b', null, 'Settle up. '), 'Each person sees who to pay, in the fewest transfers.'),
+      ABOUT.steps.map(([b, text]) => h('li', null, h('b', null, b), text)),
     ),
     h('h2', null, 'Questions'),
     h('div', { class: 'stack' }, FAQ.map((f) => h('details', { class: 'fold' }, h('summary', null, h('span', null, f.q)), h('p', { class: 'muted', style: { paddingBottom: 'var(--s3)' } }, f.a)))),

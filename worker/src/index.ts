@@ -19,10 +19,11 @@ export default {
     if (url.pathname.startsWith('/api/')) return handle(req, env, ctx);
     if (url.pathname.startsWith('/g/')) {
       const page = await env.ASSETS.fetch(new Request(new URL('/split', url), req));
-      // Group links must never show up in search results.
+      // Group links must never show up in search results, and don't carry the /split
+      // page's static marketing text: a group page is the app and nothing else.
       const res = new Response(page.body, page);
       res.headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return res;
+      return new HTMLRewriter().on('#prerender', { element: (el) => { el.remove(); } }).transform(res);
     }
     return env.ASSETS.fetch(req);
   },

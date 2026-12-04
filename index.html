@@ -69,7 +69,7 @@
         <div id="announce" hidden></div>
         <span class="pill">No accounts. Ever.</span>
         <h1 id="hero-title">Handy little tools. <span class="hl">No sign-up. No trace.</span></h1>
-        <p class="hero__sub">Keyring is a growing toolbox for everyday jobs, from PDFs and photos to splitting bills. They're the tools you already use, minus the sign-ups, uploads and paywalls. Most never even leave your device.</p>
+        <p class="hero__sub">Keyring is a growing toolbox for everyday jobs. Split bills with friends and make QR codes today, with PDF tools, a CV builder and more on the way. Free and open source, minus the sign-ups, ads and paywalls.</p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#tools">Browse the tools</a>
           <a class="btn" href="#how">How it works</a>
@@ -149,7 +149,7 @@
       <div class="promise__item">
         <span class="promise__icon" style="background: var(--mint)" data-icon="trace"></span>
         <h3>Nothing left behind</h3>
-        <p>No cookies, no tracking. Shared things delete themselves.</p>
+        <p>No cookies, nothing that tracks you. Shared things delete themselves.</p>
       </div>
     </div>
   </section>
@@ -160,7 +160,7 @@
       <div class="section__head">
         <span class="eyebrow">The toolbox</span>
         <h2 id="tools-title">Pick a tool</h2>
-        <p>One is ready now and more are on the way. Each one does a single job well, with nothing to sign up for.</p>
+        <p>Two are ready now and more are on the way. Each one does a single job well, with nothing to sign up for.</p>
       </div>
 
       <div class="finder">
@@ -180,11 +180,17 @@
       </div>
 
       <div class="grid" id="tool-grid">
-        <noscript>
-          <a class="card" href="/split" style="--c: var(--brass)">
-            <div class="card__body"><span class="card__cat">Money</span><h3 class="card__name">Split</h3><p class="card__desc">Share costs with friends, flatmates or a whole trip. One link, everyone taps their name.</p><span class="card__cta">Open Split →</span></div>
-          </a>
-        </noscript>
+        <!-- Shown before JavaScript runs (and to crawlers), then replaced by the cards built from src/tools.ts.
+             A test checks these match the live tools in the registry. -->
+        <a class="card" href="/qr" style="--c: var(--pink)" data-static-tool="qr">
+          <div class="card__body"><span class="card__cat">Utilities</span><h3 class="card__name">QR codes</h3><p class="card__desc">Make a QR code that's free and never expires. Links, Wi-Fi and text, made on your device.</p><span class="card__cta">Open QR codes →</span></div>
+        </a>
+        <a class="card" href="/split" style="--c: var(--brass)" data-static-tool="split">
+          <div class="card__body"><span class="card__cat">Money</span><h3 class="card__name">Split</h3><p class="card__desc">Share costs with friends, flatmates or a whole trip. One link, everyone taps their name.</p><span class="card__cta">Open Split →</span></div>
+        </a>
+        <div class="card" data-static-tool="soon">
+          <div class="card__body"><span class="card__cat">Coming soon</span><h3 class="card__name">More on the way</h3><p class="card__desc">A CV builder, PDF tools, an image converter, photo privacy, an invoice maker and Secret Santa.</p></div>
+        </div>
       </div>
     </div>
   </section>
@@ -239,7 +245,7 @@
       <div class="faq">
         <details>
           <summary>Are the tools free?</summary>
-          <p>The basics of every tool are free for good. Some tools may have a small one-off unlock for extras. No ads, and we never sell data. We don't have any to sell.</p>
+          <p>Yes. Split and QR codes are free to use, with no ads, and we never sell data. We don't have any to sell.</p>
         </details>
         <details>
           <summary>Do my files get uploaded?</summary>
@@ -250,8 +256,16 @@
           <p>The link is the key, so keep it safe. We can't recover it, because we can't open it.</p>
         </details>
         <details>
-          <summary>How do payments work?</summary>
-          <p>Through Stripe. We never see your card, and your purchase isn't linked to what you made.</p>
+          <summary>Do you track me?</summary>
+          <p>No. There are no accounts or cookies, and nothing is tied to you. We only count anonymous daily totals, like "a QR code was downloaded", to see what's useful. If your browser sends Do Not Track or Global Privacy Control, we count nothing at all. Cloudflare's cookie-less visit counter also runs on this page and the guides, never inside the tools.</p>
+        </details>
+        <details>
+          <summary>Is Keyring open source?</summary>
+          <p>Yes. The whole site is public on GitHub under the AGPL-3.0 licence, so you can check exactly what it does instead of taking our word for it.</p>
+        </details>
+        <details>
+          <summary>What's coming next?</summary>
+          <p>A CV builder, PDF tools, an image converter, photo privacy, an invoice maker and Secret Santa. Tap "I want this" on any of them to tell us which to build first.</p>
         </details>
       </div>
     </div>
@@ -282,7 +296,7 @@
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
       <li><a href="/guides/split-holiday-costs">Guides</a></li>
     </ul>
-    <p class="foot-note">No cookies. No tracking. No trace.</p>
+    <p class="foot-note">No cookies. Nothing that tracks you. No trace.</p>
   </div>
 </footer>
 </body>
