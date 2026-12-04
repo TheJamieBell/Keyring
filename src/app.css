@@ -284,6 +284,8 @@ button.row:hover { background: var(--paper-2); }
 .about__steps { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s2); }
 .about__guides { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s2); }
 .about__guides a { font-weight: 700; color: var(--ink); }
+.about__list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s1); }
+.about__example h3 { font-size: 1rem; margin: 0; }
 .about .fold > summary { font-size: 1rem; }
 
 .create .lede { color: var(--ink-2); font-weight: 600; margin-top: calc(-1 * var(--s1)); }

@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { TOOLS } from './tools';
 import ABOUT from './content/split-about.json';
 import FAQ from './content/split-faq.json';
+import { exampleSentences } from './content/example';
+import { expenseShares, netBalances, simplifyDebts } from './core/balances';
+import type { Expense } from './core/model';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -26,6 +29,27 @@ describe('Split page static content', () => {
       expect(block).toContain(esc(q));
       expect(block).toContain(esc(a));
     }
+  });
+
+  it('has the worked example, in the same words as the app', () => {
+    const s = exampleSentences();
+    expect(block).toContain(`<h2>${esc(ABOUT.example.title)}</h2>`);
+    for (const t of [...s.costs, s.shares, ...s.transfers, ABOUT.example.outro]) expect(block).toContain(esc(t));
+  });
+
+  it("worked example figures are what Keyring's own balance code works out", () => {
+    const ex = ABOUT.example;
+    const members = ex.people.map((id) => ({ id, name: id }));
+    const order = new Map(ex.people.map((id, i) => [id, i] as const));
+    const expenses: Expense[] = ex.costs.map((c, i) => ({
+      id: `e${i}`, title: c.what, amount: c.amount, paidBy: c.paidBy, split: { kind: 'equal', among: c.among },
+      createdAt: 0, createdBy: c.paidBy, updatedAt: 0,
+    }));
+    const shares = new Map<string, number>();
+    for (const e of expenses) for (const [id, v] of expenseShares(e, order)) shares.set(id, (shares.get(id) ?? 0) + v);
+    expect(Object.fromEntries(shares)).toEqual(ex.shares);
+    const transfers = simplifyDebts(netBalances({ members, expenses, settlements: [] }));
+    expect(transfers).toEqual(ex.transfers);
   });
 
   it('contains no scripts, forms or anything group-specific', () => {

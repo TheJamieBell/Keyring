@@ -1,10 +1,85 @@
 {
   "title": "What are we splitting?",
-  "lede": "A free, end-to-end encrypted bill splitter for groups. Share one link, everyone taps their name, no accounts. It deletes itself after 30 days.",
+  "lede": "A free, end-to-end encrypted bill and expense splitter for groups. Share one link, everyone taps their name, and it works out who owes who. No accounts, and it deletes itself after 30 days untouched.",
   "steps": [
-    ["Make a group. ", "Name it and add everyone. Takes a minute."],
-    ["Share one link. ", "Post it in the group chat. Everyone taps their name. No app, no sign-up."],
-    ["Add what you paid. ", "Type \"48 dinner, everyone except Jo\" or use the form. Costs in other currencies are converted for you."],
-    ["Settle up. ", "Each person sees who to pay, in the fewest transfers."]
-  ]
+    [
+      "Make a group. ",
+      "Name it and add everyone. Takes a minute."
+    ],
+    [
+      "Share one link. ",
+      "Post it in the group chat. Everyone taps their name. No app, no sign-up."
+    ],
+    [
+      "Add what you paid. ",
+      "Type \"48 dinner, everyone except Jo\" or use the form. Costs in other currencies are converted for you."
+    ],
+    [
+      "Settle up. ",
+      "Each person sees who to pay, in the fewest transfers."
+    ]
+  ],
+  "example": {
+    "title": "Who owes who: a worked example",
+    "intro": "Four friends share a weekend away. Three of them paid for something.",
+    "people": [
+      "Ana",
+      "Ben",
+      "Cat",
+      "Dev"
+    ],
+    "costs": [
+      {
+        "paidBy": "Ana",
+        "amount": 24000,
+        "what": "the flat",
+        "among": [
+          "Ana",
+          "Ben",
+          "Cat",
+          "Dev"
+        ]
+      },
+      {
+        "paidBy": "Ben",
+        "amount": 9600,
+        "what": "dinner",
+        "among": [
+          "Ana",
+          "Ben",
+          "Cat",
+          "Dev"
+        ]
+      },
+      {
+        "paidBy": "Cat",
+        "amount": 3600,
+        "what": "a taxi",
+        "among": [
+          "Ana",
+          "Ben",
+          "Cat"
+        ]
+      }
+    ],
+    "shares": {
+      "Ana": 9600,
+      "Ben": 9600,
+      "Cat": 9600,
+      "Dev": 8400
+    },
+    "transfers": [
+      {
+        "from": "Dev",
+        "to": "Ana",
+        "amount": 8400
+      },
+      {
+        "from": "Cat",
+        "to": "Ana",
+        "amount": 6000
+      }
+    ],
+    "outro": "Ben's £96 dinner matches Ben's own share, so Ben is already square. Two payments settle the whole weekend, and everyone sees the same figures in the shared link."
+  }
 }

@@ -12,6 +12,7 @@ import { h, replace } from '../ui/dom';
 import { footer, topbar } from './common';
 import FAQ from '../content/split-faq.json';
 import ABOUT from '../content/split-about.json';
+import { exampleSentences } from '../content/example';
 import GUIDES from '../../scripts/guides.json';
 import { groupSizeBucket } from '../analytics/events';
 import { track, trackOnce } from '../analytics/track';
@@ -200,12 +201,13 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   const about = h(
     'section',
     { class: 'about stack', 'aria-labelledby': 'about-title' },
-    h('h2', { id: 'about-title' }, 'How Keyring Split works'),
+    h('h2', { id: 'about-title' }, 'How the expense splitter works'),
     h(
       'ol',
       { class: 'about__steps' },
       ABOUT.steps.map(([b, text]) => h('li', null, h('b', null, b), text)),
     ),
+    workedExample(),
     h('h2', null, 'Questions'),
     h('div', { class: 'stack' }, FAQ.map((f) => h('details', { class: 'fold' }, h('summary', null, h('span', null, f.q)), h('p', { class: 'muted', style: { paddingBottom: 'var(--s3)' } }, f.a)))),
     h('h2', null, 'Guides'),
@@ -215,4 +217,22 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   // Coming back? Your groups come first; starting a new one sits below.
   replace(root, h('main', { class: 'page' }, topbar(), recent, recent ? h('hr', { class: 'rule' }) : null, form, about, footer()));
   if (!recent) nameInput.focus({ preventScroll: true });
+}
+
+/* ---------- Worked example ---------- */
+
+function workedExample() {
+  const ex = ABOUT.example;
+  const s = exampleSentences(ex);
+  return h(
+    'div',
+    { class: 'about__example stack' },
+    h('h2', null, ex.title),
+    h('p', null, ex.intro),
+    h('ul', { class: 'about__list' }, s.costs.map((t) => h('li', null, t))),
+    h('p', null, s.shares),
+    h('h3', null, 'To settle up'),
+    h('ol', { class: 'about__list' }, s.transfers.map((t) => h('li', null, t))),
+    h('p', { class: 'muted' }, ex.outro),
+  );
 }

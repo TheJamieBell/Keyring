@@ -33,7 +33,7 @@ function route(state?: { justCreated?: boolean; session?: GroupSession }) {
     // The Keyring homepage is its own page, not part of this app.
     location.replace('/');
   } else {
-    document.title = 'Free Encrypted Bill Splitter for Groups, No Account · Keyring';
+    document.title = 'Free Bill & Expense Splitter for Groups, No Sign-Up · Keyring';
     renderCreate(root, go);
   }
 }

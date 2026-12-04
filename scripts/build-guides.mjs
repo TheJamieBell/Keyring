@@ -141,15 +141,35 @@ writeFileSync(splitPath, /<!--FAQ-LD-->[\s\S]*?<!--\/FAQ-LD-->/.test(split) ? sp
 // same files the app renders, so they can't drift. The app replaces it when it starts.
 // The Worker removes it from group links (/g/...), which are served from this same file.
 const about = JSON.parse(readFileSync('src/content/split-about.json', 'utf8'));
+// The worked example's sentences. src/screens/create.ts builds the same ones; a test checks they match.
+const ex = about.example;
+const pounds = (p) => `£${p % 100 ? (p / 100).toFixed(2) : p / 100}`;
+const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
+const exCosts = ex.costs.map((c) => `${c.paidBy} paid ${pounds(c.amount)} for ${c.what}, split between ${c.among.length === ex.people.length ? 'everyone' : names(c.among)}.`);
+const exShares = `Each person's share: ${names(ex.people.map((n) => `${n} ${pounds(ex.shares[n])}`))}.`;
+const exTransfers = ex.transfers.map((t) => `${t.from} pays ${t.to} ${pounds(t.amount)}.`);
 const staticSplit = `<!--SPLIT-STATIC--><main class="page prerender" id="prerender">
 <header class="topbar"><a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Keyring</a></header>
 <div class="stack create"><h1>${esc(about.title)}</h1>
 <p class="lede">${esc(about.lede)}</p></div>
 <section class="about stack" aria-labelledby="about-title">
-<h2 id="about-title">How Keyring Split works</h2>
+<h2 id="about-title">How the expense splitter works</h2>
 <ol class="about__steps">
 ${about.steps.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join('\n')}
 </ol>
+<div class="about__example stack">
+<h2>${esc(ex.title)}</h2>
+<p>${esc(ex.intro)}</p>
+<ul class="about__list">
+${exCosts.map((t) => `<li>${esc(t)}</li>`).join('\n')}
+</ul>
+<p>${esc(exShares)}</p>
+<h3>To settle up</h3>
+<ol class="about__list">
+${exTransfers.map((t) => `<li>${esc(t)}</li>`).join('\n')}
+</ol>
+<p class="muted">${esc(ex.outro)}</p>
+</div>
 <h2>Questions</h2>
 <div class="stack">
 ${faq.map(({ q, a }) => `<details class="fold"><summary><span>${esc(q)}</span></summary><p class="muted">${esc(a)}</p></details>`).join('\n')}
