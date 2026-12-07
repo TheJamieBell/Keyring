@@ -213,12 +213,23 @@ img, svg { max-width: 100%; }
 .faq details[open] summary::after { content: '–'; }
 .faq details p { padding: 0 0 16px; color: var(--muted); max-width: 62ch; }
 
-/* ---------- Footer (shared by every page) ---------- */
-.site-footer { margin-top: 72px; border-top: var(--b) solid var(--line); }
-.site-footer .wrap { display: grid; gap: 8px; padding-block: 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+/* ---------- Footer (shared by every page): a sun-yellow band, ink text in both themes ---------- */
+.site-footer {
+  --ink: #1c1814; --line: #1c1814; --muted-2: #3d342a; --focus: #2f6bff;
+  margin-top: 72px; background: var(--brass); color: var(--ink); border-top: var(--b) solid var(--line);
+}
+.site-footer .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 28px; align-items: center; padding-block: 28px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.foot-logo { grid-row: span 3; align-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font: 800 1.6rem/1 var(--font-display); letter-spacing: -0.03em; }
+.foot-logo svg { width: 30px; height: 40px; transform: rotate(-8deg); }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 4px; list-style: none; margin: 0 0 0 -10px; padding: 0; }
-.foot-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-weight: 700; }
-.foot-note { color: var(--muted-2); font-size: 0.9375rem; }
+.foot-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.foot-note { font-weight: 600; }
+.foot-copy { color: var(--muted-2); font-size: 0.9375rem; }
+.foot-copy a { color: var(--ink); }
+@media (max-width: 700px) {
+  .site-footer .wrap { grid-template-columns: 1fr; }
+  .foot-logo { grid-row: auto; }
+}
 
 /* ---------- 404 / simple pages ---------- */
 .solo { min-height: 60vh; display: grid; place-items: center; padding-block: 48px; }

@@ -117,6 +117,7 @@ ${others.map((o) => `      <li><a href="/guides/${o.slug}">${esc(o.title)}</a></
 <!-- Shared site footer -->
 <footer class="site-footer">
   <div class="wrap">
+    <a class="foot-logo" href="/" aria-label="Keyring home"><svg viewBox="0 0 120 160" aria-hidden="true" focusable="false"><path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="#fffcf4" stroke="#1c1814" stroke-width="7" stroke-linejoin="round"/><circle cx="60" cy="54" r="42" fill="#fffcf4" stroke="#1c1814" stroke-width="7"/><circle cx="60" cy="22" r="7" fill="#ffc53d" stroke="#1c1814" stroke-width="5"/><circle cx="47" cy="52" r="6" fill="#1c1814"/><circle cx="73" cy="52" r="6" fill="#1c1814"/><path d="M45 67 Q60 81 75 66" fill="none" stroke="#1c1814" stroke-width="6" stroke-linecap="round"/></svg>Keyring</a>
     <ul class="foot-links">
       <li><a href="/split">Split</a></li>
       <li><a href="/qr">QR codes</a></li>
@@ -127,6 +128,7 @@ ${others.map((o) => `      <li><a href="/guides/${o.slug}">${esc(o.title)}</a></
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
     <p class="foot-note">No accounts, no ads, no cookies. We count anonymous totals only.</p>
+    <p class="foot-copy">© 2026 the Keyring authors. Open source under the <a href="https://github.com/TheJamieBell/Keyring/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0 licence</a>.</p>
   </div>
 </footer>
 </body>
@@ -196,7 +198,7 @@ ${faq.map(({ q, a }) => `<details class="fold"><summary><span>${esc(q)}</span></
 ${guides.filter((g) => (g.tool ?? 'split') === 'split').map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join('\n')}
 </ul>
 </section>
-<footer class="foot"><div class="foot__links"><a href="/split">Split</a><a href="/qr">QR codes</a><a href="/guides/split-holiday-costs">Guides</a><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></div><p class="foot__note">No accounts, no ads, no cookies. We count anonymous totals only.</p></footer>
+<footer class="foot"><a class="foot__logo" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Keyring</a><div class="foot__links"><a href="/split">Split</a><a href="/qr">QR codes</a><a href="/guides/split-holiday-costs">Guides</a><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></div><p class="foot__note">No accounts, no ads, no cookies. We count anonymous totals only.</p><p class="foot__note">© 2026 the Keyring authors. Open source under the <a href="https://github.com/TheJamieBell/Keyring/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0 licence</a>.</p></footer>
 </main><!--/SPLIT-STATIC-->`;
 const split2 = readFileSync(splitPath, 'utf8');
 writeFileSync(

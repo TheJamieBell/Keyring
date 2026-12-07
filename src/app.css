@@ -301,10 +301,14 @@ button.row:hover { background: var(--paper-2); }
 .topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-weight: 700; color: var(--ink); text-decoration: none; text-decoration-thickness: 4px; text-underline-offset: 8px; }
 .topnav a:hover { text-decoration-line: underline; }
 .topnav a[aria-current='page'] { text-decoration-line: underline; text-decoration-color: var(--c, var(--line)); }
-.foot { display: grid; gap: var(--s2); justify-content: stretch; text-align: left; padding-top: var(--s4); border-top: var(--border) solid var(--line); }
+.foot { --ink: #1c1814; --line: #1c1814; --ink-2: #3d342a; --sun: #fffcf4; --paper: #ffc53d; --on-colour: #1c1814; display: grid; gap: var(--s2); justify-content: stretch; text-align: left; padding: var(--s4) var(--s4) var(--s5); background: #ffc53d; color: var(--ink); border: var(--border) solid var(--line); border-radius: var(--radius); }
+.foot__logo { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font: 800 1.25rem var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; justify-self: start; }
+.foot__logo .mascot, .foot__logo img { width: 24px; display: block; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 0 var(--s2); margin-left: -8px; }
 .foot__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
-.foot__note { margin: 0; }
+.foot__note { margin: 0; color: var(--ink); }
+.foot__note + .foot__note { color: var(--ink-2); }
+.foot__note a { color: var(--ink); }
 .page a:not([class]) { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .keynote__icon { flex: none; display: inline-flex; color: var(--ink); }
 .about__guides { padding-left: 0; list-style: none; gap: 0; }
