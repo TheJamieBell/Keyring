@@ -37,13 +37,7 @@ export function footer(opts: { startLink?: boolean } = {}) {
       SOURCE_URL ? ext(SOURCE_URL, 'Source code') : null,
     ),
     h('p', { class: 'foot__note' }, 'No accounts, no ads, no cookies. We count anonymous totals only.'),
-    h(
-      'p',
-      { class: 'foot__note' },
-      '© 2026 the Keyring authors. Open source under the ',
-      SOURCE_URL ? ext(`${SOURCE_URL}/blob/main/LICENSE`, 'AGPL-3.0 licence') : 'AGPL-3.0 licence',
-      '.',
-    ),
+    h('p', { class: 'foot__note' }, '© 2026 Keyring'),
   );
 }
 
