@@ -25,17 +25,30 @@
 <script type="module" src="/src/qr/main.ts"></script>
 </head>
 <body data-page="qr">
+<!-- Shared site header: the tools are the navigation (one copy of this markup in every page). -->
 <header class="site-header">
   <div class="wrap">
-    <a class="logo" href="/">Keyring</a>
-    <a class="btn btn--sm" href="/#tools">All tools</a>
+    <a class="logo" href="/" aria-label="Keyring home">
+      <svg viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+        <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--brass)" stroke="var(--line)" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="60" cy="54" r="42" fill="var(--brass)" stroke="var(--line)" stroke-width="7"/>
+        <circle cx="60" cy="22" r="7" fill="var(--paper)" stroke="var(--line)" stroke-width="5"/>
+        <circle cx="47" cy="52" r="6" fill="var(--on-accent)"/><circle cx="73" cy="52" r="6" fill="var(--on-accent)"/>
+        <path d="M45 67 Q60 81 75 66" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      Keyring
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/split" style="--c: var(--brass)">Split</a>
+      <a href="/qr" style="--c: var(--pink)" aria-current="page">QR codes</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
   </div>
 </header>
 
 <main class="wrap qr">
   <!--QR-INTRO-->
   <div class="qr__intro">
-    <p class="eyebrow">Keyring QR</p>
     <h1>Make a QR code that never expires</h1>
     <p class="qr__lede">Your link goes straight into the code, so it keeps working for as long as your link does. Made on this device: what you type never leaves it.</p>
   </div>
@@ -123,15 +136,19 @@
   <!--/QR-ABOUT-->
 </main>
 
+<!-- Shared site footer -->
 <footer class="site-footer">
   <div class="wrap">
-    <a class="logo" href="/" style="margin: 0">Keyring</a>
     <ul class="foot-links">
-      <li><a href="/#tools">All tools</a></li>
+      <li><a href="/split">Split</a></li>
+      <li><a href="/qr">QR codes</a></li>
+      <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
+      <li><a href="/guides/split-holiday-costs">Guides</a></li>
       <li><a href="/privacy">Privacy</a></li>
+      <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
-    <p class="foot-note">No cookies. No tracking. No trace.</p>
+    <p class="foot-note">No accounts, no ads, no cookies. We count anonymous totals only.</p>
   </div>
 </footer>
 </body>

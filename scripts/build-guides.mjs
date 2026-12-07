@@ -13,7 +13,7 @@ const BEACON = `<script type="module" src="https://static.cloudflareinsights.com
 
 const TOOL = {
   split: { eyebrow: 'Guide · Keyring Split', ctaHref: '/split', ctaLabel: 'Start a free group', ctaNote: 'No app, no sign-up, about a minute.', header: 'Start a group', ctaTitle: 'Try it on your next trip', ctaText: 'Share one link and everyone taps their name. Encrypted on your phone, so not even we can read it. Free, no ads.' },
-  qr: { eyebrow: 'Guide · Keyring QR', ctaHref: '/qr', ctaLabel: 'Make a QR code', ctaNote: 'Free, no account, made on your device.', header: 'Make a QR code', ctaTitle: 'Make a code that keeps working', ctaText: 'Your link goes straight into the code. No account, no tracking.' },
+  qr: { eyebrow: 'Guide · Keyring QR', ctaHref: '/qr', ctaLabel: 'Make a QR code', ctaNote: 'Free, no account, made on your device.', header: 'Make a QR code', ctaTitle: 'Make a code that keeps working', ctaText: 'Your link goes straight into the code. No account, and nobody counts the scans.' },
 };
 
 function page(g) {
@@ -51,15 +51,28 @@ ${BEACON}
 <script type="module" src="/src/home/guide.ts"></script>
 </head>
 <body data-guide="${esc(g.slug)}">
+<!-- Shared site header: the tools are the navigation (one copy of this markup in every page). -->
 <header class="site-header">
   <div class="wrap">
-    <a class="logo" href="/">Keyring</a>
-    <a class="btn btn--primary btn--sm" href="${t.ctaHref}" data-cta="${esc(g.tool ?? 'split')}">${esc(t.header)}</a>
+    <a class="logo" href="/" aria-label="Keyring home">
+      <svg viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+        <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--brass)" stroke="var(--line)" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="60" cy="54" r="42" fill="var(--brass)" stroke="var(--line)" stroke-width="7"/>
+        <circle cx="60" cy="22" r="7" fill="var(--paper)" stroke="var(--line)" stroke-width="5"/>
+        <circle cx="47" cy="52" r="6" fill="var(--on-accent)"/><circle cx="73" cy="52" r="6" fill="var(--on-accent)"/>
+        <path d="M45 67 Q60 81 75 66" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      Keyring
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/split" style="--c: var(--brass)"${(g.tool ?? 'split') === 'split' ? ' aria-current="page"' : ''}>Split</a>
+      <a href="/qr" style="--c: var(--pink)"${g.tool === 'qr' ? ' aria-current="page"' : ''}>QR codes</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
   </div>
 </header>
 <main class="wrap guide" style="--c: var(--${esc(g.colour)})">
   <article>
-    <p class="eyebrow">${esc(t.eyebrow)}</p>
     <h1>${esc(g.title)}</h1>
     <p class="guide__intro">${esc(g.intro)}</p>
     <p><a class="btn btn--primary" href="${t.ctaHref}" data-cta="${esc(g.tool ?? 'split')}">${esc(t.ctaLabel)}</a> <span class="guide__note">${esc(t.ctaNote)}</span></p>
@@ -101,15 +114,19 @@ ${others.map((o) => `      <li><a href="/guides/${o.slug}">${esc(o.title)}</a></
     </ul>
   </nav>
 </main>
+<!-- Shared site footer -->
 <footer class="site-footer">
   <div class="wrap">
-    <a class="logo" href="/" style="margin: 0">Keyring</a>
     <ul class="foot-links">
-      <li><a href="/#tools">All tools</a></li>
+      <li><a href="/split">Split</a></li>
+      <li><a href="/qr">QR codes</a></li>
+      <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
+      <li><a href="/guides/split-holiday-costs">Guides</a></li>
       <li><a href="/privacy">Privacy</a></li>
+      <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
-    <p class="foot-note">No cookies. No tracking. No trace.</p>
+    <p class="foot-note">No accounts, no ads, no cookies. We count anonymous totals only.</p>
   </div>
 </footer>
 </body>
@@ -149,7 +166,7 @@ const exCosts = ex.costs.map((c) => `${c.paidBy} paid ${pounds(c.amount)} for ${
 const exShares = `Each person's share: ${names(ex.people.map((n) => `${n} ${pounds(ex.shares[n])}`))}.`;
 const exTransfers = ex.transfers.map((t) => `${t.from} pays ${t.to} ${pounds(t.amount)}.`);
 const staticSplit = `<!--SPLIT-STATIC--><main class="page prerender" id="prerender">
-<header class="topbar"><a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Keyring</a></header>
+<header class="topbar"><a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Keyring</a><nav class="topnav" aria-label="Main"><a href="/split" aria-current="page" style="--c: var(--sun)">Split</a><a href="/qr">QR codes</a><a href="/privacy">Privacy</a></nav></header>
 <div class="stack create"><h1>${esc(about.title)}</h1>
 <p class="lede">${esc(about.lede)}</p></div>
 <section class="about stack" aria-labelledby="about-title">
@@ -179,7 +196,7 @@ ${faq.map(({ q, a }) => `<details class="fold"><summary><span>${esc(q)}</span></
 ${guides.filter((g) => (g.tool ?? 'split') === 'split').map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join('\n')}
 </ul>
 </section>
-<footer class="foot"><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback?</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></footer>
+<footer class="foot"><div class="foot__links"><a href="/split">Split</a><a href="/qr">QR codes</a><a href="/guides/split-holiday-costs">Guides</a><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></div><p class="foot__note">No accounts, no ads, no cookies. We count anonymous totals only.</p></footer>
 </main><!--/SPLIT-STATIC-->`;
 const split2 = readFileSync(splitPath, 'utf8');
 writeFileSync(
@@ -209,7 +226,6 @@ let wifi = readFileSync('qr/index.html', 'utf8')
   .replace(/<!--FAQ-LD-->[\s\S]*?<!--\/FAQ-LD-->/, faqLd(wifiFaq))
   .replace(/<!--QR-INTRO-->[\s\S]*?<!--\/QR-INTRO-->/, `<!--QR-INTRO-->
   <div class="qr__intro">
-    <p class="eyebrow">Keyring QR · Wi-Fi</p>
     <h1>Make a Wi-Fi QR code</h1>
     <p class="qr__lede">Guests point their phone camera at the code and join your Wi-Fi, no typing. Made on this device: your network name and password never leave it.</p>
   </div>

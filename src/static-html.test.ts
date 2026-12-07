@@ -60,22 +60,26 @@ describe('Split page static content', () => {
 describe('homepage static content', () => {
   const html = readFileSync('index.html', 'utf8');
 
-  it('has a fallback card for exactly the live tools, matching the registry', () => {
-    const cards = [...html.matchAll(/<a class="card" href="([^"]+)"[^>]*data-static-tool="([^"]+)"[\s\S]*?class="card__name">([^<]+)<\/h3><p class="card__desc">([^<]+)</g)];
+  it('has a tool tag for exactly the live tools, matching the registry', () => {
+    const tags = [...html.matchAll(/<a class="tag" href="([^"]+)"[^>]*data-static-tool="([^"]+)"[\s\S]*?class="tag__name">([^<]+)<\/h2>/g)];
     const live = TOOLS.filter((t) => t.status === 'live');
-    expect(cards.map((c) => c[2]).sort()).toEqual(live.map((t) => t.id).sort());
-    for (const [, href, id, name, desc] of cards) {
+    expect(tags.map((c) => c[2]).sort()).toEqual(live.map((t) => t.id).sort());
+    for (const [, href, id, name] of tags) {
       const t = live.find((x) => x.id === id)!;
-      expect([href, name, desc!.replace(/&#39;|&apos;/g, "'")]).toEqual([t.href, t.name, t.description]);
+      expect([href, name]).toEqual([t.href, t.name]);
     }
   });
 
-  it('lists every coming-soon tool and says how many are ready', () => {
-    const soon = TOOLS.filter((t) => t.status === 'coming-soon');
-    const card = /data-static-tool="soon"[\s\S]*?<p class="card__desc">([^<]+)</.exec(html)![1]!.toLowerCase();
-    for (const t of soon) expect(card).toContain(t.name.toLowerCase().replace(/s$/, ''));
-    const n = TOOLS.filter((t) => t.status === 'live').length;
-    expect(html).toContain(`${['None', 'One', 'Two', 'Three', 'Four', 'Five'][n]} ${n === 1 ? 'is' : 'are'} ready now`);
+  it('lists every coming-soon tool under "Coming next" before JavaScript runs', () => {
+    const list = /<ul class="next__list" id="next-list">([\s\S]*?)<\/ul>/.exec(html)![1]!;
+    const names = [...list.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+    expect(names).toEqual(TOOLS.filter((t) => t.status === 'coming-soon').map((t) => t.name));
+  });
+
+  it('describes privacy accurately: no blanket "no tracking" or "no trace" claims', () => {
+    const body = html.slice(html.indexOf('<body'));
+    expect(body).not.toMatch(/No tracking|No trace|Nothing that tracks you/);
+    expect(html).toContain('We count anonymous totals only.');
   });
 
   it('makes no claims about payments or paid extras', () => {

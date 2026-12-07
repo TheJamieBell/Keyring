@@ -4,7 +4,7 @@
  * The only thing sent anywhere is an anonymous count such as "a PNG was downloaded".
  */
 import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/figtree';
 import '../home/home.css';
 import './qr.css';
 import { track } from '../analytics/track';

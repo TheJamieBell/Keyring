@@ -10,7 +10,7 @@
  * "Copy report for Claude" turns all of it into plain text to paste into a chat for a review.
  */
 import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/figtree';
 import '../home/home.css';
 import './stats.css';
 import { EVENTS, VARIANTS, VARIANT_LABELS } from '../analytics/events';

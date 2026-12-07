@@ -9,7 +9,7 @@
 - Run `npm run typecheck`, not just the tests: the tests do not type-check.
 - Money is always integer pence. Every split must add back to the exact total; keep the tests proving it.
 - For groups, the server must only ever see ciphertext, the rev number and token hashes (plus the allowlisted, anonymous event counts above). Never log request bodies.
-- Never add cookies, accounts, emails, third-party scripts or third-party font requests to the live site. Fonts are self-hosted via `@fontsource-variable`.
+- Never add cookies, accounts, emails, third-party scripts or third-party font requests to the live site. The one exception is Cloudflare's cookie-less Web Analytics beacon on the homepage, 404 and guides (see `docs/decisions.md`); never add it anywhere else. Fonts are self-hosted via `@fontsource-variable`.
 - Homepage tools come from the registry in `src/tools.ts`; add tools there, not in HTML.
 - Guides: edit `scripts/guides.json` (and `src/content/split-faq.json` for the Split FAQ); never edit the generated files in `guides/`.
 - Never write a literal closing head tag inside an HTML comment: Vite injects its asset tags before the first one.

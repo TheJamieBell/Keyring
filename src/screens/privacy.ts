@@ -16,7 +16,7 @@ export function renderPrivacy(root: HTMLElement) {
     h(
       'main',
       { class: 'page' },
-      topbar(),
+      topbar({ nav: 'privacy' }),
       h(
         'article',
         { class: 'prose' },

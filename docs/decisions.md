@@ -48,7 +48,7 @@ From journey testing (see the "Split App Customer Journey Screens" artifact):
 - The browser batches names to `/api/e` every few seconds. Do Not Track / Global Privacy Control = nothing sent (checked in the browser and on the server).
 - Server-side counts: groups created, opened (first load only, marked with `X-Keyring-Open`), saved, ended, conflicts, too large, rate limited.
 - Private dashboard at `/stats`, data from `/api/stats` behind the `STATS_KEY` secret. Without the secret the API is off.
-- Cloudflare Web Analytics stays on the homepage and 404 only, never on Split pages.
+- Cloudflare Web Analytics runs on the homepage, the 404 page and the guides only, never on Split or QR pages. (Updated 7 Dec 2026: the guides had it since they launched; this line said homepage and 404 only.)
 
 ## 2026-11-29: stats are public, search text dropped
 
@@ -142,3 +142,15 @@ The stats page has a per-browser switch (localStorage `keyring.nocount`). When o
 - **A worked example ("Who owes who") sits under the steps**, in the static page and the app. Its figures live in `src/content/split-about.json`; a test runs them through the real `expenseShares`, `netBalances` and `simplifyDebts`, so the example can never show sums the app wouldn't produce.
 - **Expiry is described as "30 days untouched"** everywhere. The 30-day timer restarts on every save (`expirationTtl` on each PUT in `worker/src/handler.ts`), so "deletes itself after 30 days" was wrong for groups in use.
 - **No new landing pages for now.** The Splitwise and holiday searches already have guides with worked examples (`/guides/splitwise-alternative-no-sign-up`, `/guides/split-holiday-costs`). Another page aimed at the same terms would compete with them.
+
+## 7 Dec 2026: One look across the site ("tags on a ring")
+
+From the design audit, approved after a preview.
+
+- **One set of tokens: the signed-off style guide's.** `src/home/home.css` (homepage, QR, guides, 404) now uses the same values as `src/styles/keyring.css`: paper, ink, colours, 2.5px outlines, 14px and 10px corners. Figtree is the body font everywhere; DM Sans is removed. This closes the "aligning the two" follow-up from 25 Nov. The two files still hold their own copies of the values; merging them into one import is a later tidy-up.
+- **Tools are the navigation.** Every page has the same header (Split · QR codes · Privacy, the current one underlined in its colour) and the same footer. Inside a group, the header stays just the wordmark so the group is the focus.
+- **The homepage leads with the live tools.** Each live tool is a "tag": its outline in the tool's colour (Split sun, QR bubblegum), a punched hole, and a real example (a balance card in HTML, a QR code that scans to keyring.site/qr). Tags are the only cards on the site. Planned tools are one "Coming next" list with "I want this" votes. Removed: the pills, the dark three-column band, the step cards, the comparison table, the closing banner and the tool search. That ends the "search found nothing" count; bring search back when there are enough live tools to need it. The `#tools`, `#how`, `#promise` and `#faq` anchors still work.
+- **Shadows mean "you can press this".** Hard offset shadows stay on buttons, toggles and tool tags only. Questions are one flat ruled list everywhere; guide steps and examples are flat too.
+- **Privacy wording is exact.** Footers say "No accounts, no ads, no cookies. We count anonymous totals only." instead of "No tracking. No trace.", and "Do you track me?" opens with "Not as a person." A test keeps "No tracking" and "No trace" out of the homepage body.
+- **No eyebrow labels on site pages.** The emoji in Split's "locked with a key" note is now a drawn padlock (decision 5). Toasts sit at the top of the screen, clear of the payment rows. The member row fades at its edge to show it scrolls. Stacked links are at least 44px tall.
+- Titles, descriptions, canonicals, structured data and URLs are unchanged.

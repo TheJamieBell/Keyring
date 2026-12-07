@@ -129,7 +129,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     h(
       'div',
       { class: 'keynote' },
-      h('span', { 'aria-hidden': 'true' }, '🔑'),
+      lockIcon(),
       h('span', null, "Your group is locked with a key that lives only in the link you share. Lose the link and the data can't be recovered, not even by us."),
     ),
     submit,
@@ -215,7 +215,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   );
 
   // Coming back? Your groups come first; starting a new one sits below.
-  replace(root, h('main', { class: 'page' }, topbar(), recent, recent ? h('hr', { class: 'rule' }) : null, form, about, footer()));
+  replace(root, h('main', { class: 'page' }, topbar({ nav: 'split' }), recent, recent ? h('hr', { class: 'rule' }) : null, form, about, footer()));
   if (!recent) nameInput.focus({ preventScroll: true });
 }
 
@@ -235,4 +235,14 @@ function workedExample() {
     h('ol', { class: 'about__list' }, s.transfers.map((t) => h('li', null, t))),
     h('p', { class: 'muted' }, ex.outro),
   );
+}
+
+/** A small hand-drawn padlock (fixed SVG, no user data). Replaces the emoji: decision 5 keeps emoji for group emoji only. */
+function lockIcon(): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = 'keynote__icon';
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="10.5" width="16" height="11" rx="3" fill="var(--sun)" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>';
+  return s;
 }

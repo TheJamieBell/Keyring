@@ -1,6 +1,6 @@
 // Guide pages: homepage styles plus two anonymous counts (a guide was viewed; its button was used).
 import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/figtree';
 import './home.css';
 import { track } from '../analytics/track';
 import { trackArrival } from '../analytics/source';

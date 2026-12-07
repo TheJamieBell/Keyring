@@ -25,15 +25,28 @@
 <script type="module" src="/src/home/guide.ts"></script>
 </head>
 <body data-guide="split-stag-and-hen-do-costs">
+<!-- Shared site header: the tools are the navigation (one copy of this markup in every page). -->
 <header class="site-header">
   <div class="wrap">
-    <a class="logo" href="/">Keyring</a>
-    <a class="btn btn--primary btn--sm" href="/split" data-cta="split">Start a group</a>
+    <a class="logo" href="/" aria-label="Keyring home">
+      <svg viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+        <path d="M52 88 H68 V120 H84 V130 H68 V138 H80 V148 H68 V154 a4 4 0 0 1 -4 4 H56 a4 4 0 0 1 -4 -4 Z" fill="var(--brass)" stroke="var(--line)" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="60" cy="54" r="42" fill="var(--brass)" stroke="var(--line)" stroke-width="7"/>
+        <circle cx="60" cy="22" r="7" fill="var(--paper)" stroke="var(--line)" stroke-width="5"/>
+        <circle cx="47" cy="52" r="6" fill="var(--on-accent)"/><circle cx="73" cy="52" r="6" fill="var(--on-accent)"/>
+        <path d="M45 67 Q60 81 75 66" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      Keyring
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/split" style="--c: var(--brass)" aria-current="page">Split</a>
+      <a href="/qr" style="--c: var(--pink)">QR codes</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
   </div>
 </header>
 <main class="wrap guide" style="--c: var(--coral)">
   <article>
-    <p class="eyebrow">Guide · Keyring Split</p>
     <h1>How to split stag and hen do costs</h1>
     <p class="guide__intro">Stag and hen dos are big groups, lots of costs, and the usual rule that the groom or bride doesn't pay. The organiser normally ends up out of pocket and chasing ten people. It doesn't have to work like that.</p>
     <p><a class="btn btn--primary" href="/split" data-cta="split">Start a free group</a> <span class="guide__note">No app, no sign-up, about a minute.</span></p>
@@ -86,15 +99,19 @@
     </ul>
   </nav>
 </main>
+<!-- Shared site footer -->
 <footer class="site-footer">
   <div class="wrap">
-    <a class="logo" href="/" style="margin: 0">Keyring</a>
     <ul class="foot-links">
-      <li><a href="/#tools">All tools</a></li>
+      <li><a href="/split">Split</a></li>
+      <li><a href="/qr">QR codes</a></li>
+      <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
+      <li><a href="/guides/split-holiday-costs">Guides</a></li>
       <li><a href="/privacy">Privacy</a></li>
+      <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
-    <p class="foot-note">No cookies. No tracking. No trace.</p>
+    <p class="foot-note">No accounts, no ads, no cookies. We count anonymous totals only.</p>
   </div>
 </footer>
 </body>
