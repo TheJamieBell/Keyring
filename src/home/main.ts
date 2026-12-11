@@ -8,7 +8,7 @@ import '@fontsource-variable/figtree';
 import './home.css';
 import { SUGGEST_URL, TOOLS } from '../tools';
 import { track } from '../analytics/track';
-import { trackArrival } from '../analytics/source';
+import { trackArrival, trackToolLinks } from '../analytics/source';
 import type { EventName } from '../analytics/events';
 
 /* ---------- Links ---------- */
@@ -23,6 +23,7 @@ document.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) =>
 );
 track('home_view');
 trackArrival();
+trackToolLinks('home');
 
 /* ---------- Coming next: one plain row with a vote each ---------- */
 const list = document.getElementById('next-list');
@@ -47,4 +48,14 @@ if (list) {
     return li;
   });
   list.replaceChildren(...items);
+  // Count once when the list is actually on screen, so "I want this" can be read against how often it was seen.
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        track('next_seen');
+        seen.disconnect();
+      }
+    }, { threshold: 0.5 });
+    seen.observe(list);
+  }
 }

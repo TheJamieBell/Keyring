@@ -30,9 +30,11 @@ export const EVENTS = {
   // Split: creating
   split_create_view: 'Create screen views',
   create_error: 'Tried to seal with something missing',
+  create_start: 'Started filling in a new group',
   invite_opened: 'Invite sheet opened',
-  invite_shared: 'Link shared (share sheet)',
-  invite_copied: 'Link copied',
+  invite_shared: 'Share sheet opened from Split',
+  invite_share_done: 'Share sheet completed (the phone reported a share, not proof it was sent)',
+  invite_copied: 'Group link copied',
 
   // Split: joining
   join_view: 'Join screen views',
@@ -72,7 +74,47 @@ export const EVENTS = {
   qr_view: 'QR page views',
   qr_scan_fail: 'QR scan check failed',
   qr_copy: 'QR image copied',
+
+  // Homepage "Coming next" list scrolled into view (once per page load), for reading "I want this" against exposure
+  next_seen: '"Coming next" list seen',
 } as const;
+
+/**
+ * The version of these definitions. Sent with each batch (just the number) so the stats page
+ * knows from which day newer events were being measured, rather than showing them as zeros
+ * before they existed. Bump it when events are added or their meaning changes, and list the
+ * changes in DEFINITION_CHANGES.
+ */
+export const DEFS_VERSION = 2;
+
+/** First day each version-1 event could be counted (from the git history). Later versions are dated by the server. */
+export const V1_SINCE = '2026-12-02';
+export const V1_SINCE_OVERRIDES: Record<string, string> = { search_landing: '2026-12-03' };
+
+/** Events (or variant families, by prefix) added in each later version. */
+export const ADDED_IN: Record<number, string[]> = {
+  2: ['create_start', 'invite_share_done', 'next_seen', 'create_problem', 'link_problem', 'qr_mode', 'qr_made', 'qr_export_fail', 'qr_checked', 'tool_from', 'arrived_to', 'campaign'],
+};
+
+/** Events whose meaning changed, with the version the change shipped in. */
+export const DEFINITION_CHANGES: { version: number; event: string; change: string }[] = [
+  { version: 2, event: 'invite_copied', change: 'Now counted only after the link was actually copied to the clipboard (before: when the button was pressed).' },
+  { version: 2, event: 'invite_shared', change: 'Relabelled "Share sheet opened". It always counted the button press; a completed share is now invite_share_done.' },
+  { version: 2, event: 'join_picked', change: 'Now counted only once the name was found in the group and claimed on this phone.' },
+];
+
+/** The version an event name belongs to (1 unless listed in ADDED_IN). */
+export function versionOf(name: string): number {
+  const family = name.split(':')[0]!;
+  for (const [v, names] of Object.entries(ADDED_IN)) if (names.includes(family)) return Number(v);
+  return 1;
+}
+
+/**
+ * Campaign labels a link may carry in utm_campaign. Only these are counted; anything else
+ * counts as "other" and the value itself is never sent. Add a label here before using it in a link.
+ */
+export const CAMPAIGNS = ['launch', 'product-hunt', 'instagram-intro', 'reddit-intro', 'flyer', 'newsletter', 'directory'] as const;
 
 /**
  * Where a visit came from. Set from a tagged link (?utm_source=…) or, failing that,
@@ -104,6 +146,17 @@ export const PAGES: Record<string, string> = {
   ...Object.fromEntries(GUIDES.map((g) => [g.slug, `/guides/${g.slug}`])),
 };
 
+const LIVE_TOOLS = TOOLS.filter((t) => t.status === 'live').map((t) => t.id);
+/** Where a link to a live tool was clicked. */
+export const PLACEMENTS = ['home-tag', 'header', 'footer', 'guide', 'page'] as const;
+export const PLACEMENT_LABELS: Record<(typeof PLACEMENTS)[number], string> = {
+  'home-tag': 'Homepage tool tag (featured)',
+  header: 'Site header',
+  footer: 'Site footer',
+  guide: 'Inside a guide',
+  page: 'Another Keyring page',
+};
+
 /** Events with a small fixed set of variants. */
 export const VARIANTS = {
   tool_open: TOOLS.filter((t) => t.status === 'live').map((t) => t.id),
@@ -117,10 +170,20 @@ export const VARIANTS = {
   arrived: SOURCES,
   landed: Object.keys(PAGES),
   search_landing: Object.keys(PAGES),
+  // Version 2
+  arrived_to: Object.keys(SOURCE_KINDS).flatMap((k) => Object.keys(PAGES).map((p) => `${k}.${p}`)),
+  campaign: [...CAMPAIGNS, 'other'],
+  tool_from: LIVE_TOOLS.flatMap((t) => PLACEMENTS.map((p) => `${t}.${p}`)),
+  create_problem: ['no-name', 'no-you', 'no-others', 'network'],
+  link_problem: ['no-key', 'wrong-key', 'offline'],
+  qr_mode: ['link', 'wifi', 'text'],
+  qr_made: ['link', 'wifi', 'text'],
+  qr_export_fail: ['png', 'svg', 'copy'],
+  qr_checked: ['ok', 'fail', 'pending'],
 } as const;
 
 export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
-  tool_open: 'Tool opened from the homepage',
+  tool_open: 'Tool opened from a homepage tag or a guide button',
   tool_want: '"I want this" on a coming-soon tool',
   filter: 'Homepage category filter used',
   group_size: 'People in a group when created',
@@ -131,6 +194,15 @@ export const VARIANT_LABELS: Record<keyof typeof VARIANTS, string> = {
   arrived: 'Visits from outside, by where they came from',
   landed: 'Visits from outside, by first page',
   search_landing: 'Visits from search or AI, by first page',
+  arrived_to: 'Visits from outside, by kind of source and first page',
+  campaign: 'Visits from a tagged campaign link',
+  tool_from: 'Links to a tool clicked, by where the link was',
+  create_problem: 'Group not created, by reason',
+  link_problem: 'Group link could not be opened, by reason',
+  qr_mode: 'QR type chosen',
+  qr_made: 'Page loads that made a QR code, by type',
+  qr_export_fail: 'QR export failed',
+  qr_checked: 'Scan check of each exported QR code',
 };
 
 export type FixedEvent = keyof typeof EVENTS;

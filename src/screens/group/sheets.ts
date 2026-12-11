@@ -195,14 +195,16 @@ export function shareButtons(ctx: Ctx, primary = true) {
   const url = groupLink(ctx);
   const canShare = 'share' in navigator;
   const copy = h('button', { type: 'button', class: `btn btn--block${canShare || !primary ? '' : ' btn--primary'}`, onclick: async () => {
-    track('invite_copied');
-    if (await copyText(url)) toast('Link copied. Paste it in the group chat.');
-    else toast("Couldn't copy here. Open 'Show the link' and copy it.");
+    if (await copyText(url)) {
+      track('invite_copied');
+      toast('Link copied. Paste it in the group chat.');
+    } else toast("Couldn't copy here. Open 'Show the link' and copy it.");
   } }, 'Copy link');
   const share = canShare
     ? h('button', { type: 'button', class: `btn btn--block${primary ? ' btn--primary' : ''}`, onclick: () => {
         track('invite_shared');
-        navigator.share({ title: `${g.emoji} ${g.name}`, text: shareMessage(ctx), url }).catch(() => {});
+        // Resolves when the phone says a share went through; cancelling rejects. It can't tell us the message was sent.
+        navigator.share({ title: `${g.emoji} ${g.name}`, text: shareMessage(ctx), url }).then(() => track('invite_share_done'), () => {});
       } }, 'Share with the group')
     : null;
   return [share, copy, h('details', { class: 'reveal' }, h('summary', { class: 'link small' }, 'Show the link'), h('div', { class: 'linkbox' }, url))];

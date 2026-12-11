@@ -194,6 +194,74 @@ describe('anonymous analytics', () => {
   });
 });
 
+describe('growth dashboard endpoints', () => {
+  function env(extra: Partial<Env> = {}) {
+    const added: { names: string[]; v?: number }[] = [];
+    let readFrom = '';
+    const stub = {
+      add: async (_d: string, names: string[], v?: number) => void added.push({ names, v }),
+      read: async (from: string) => {
+        readFrom = from;
+        return { days: ['2026-12-02'], counts: { home_view: { '2026-12-02': 3 } }, firstDay: '2026-12-02', versions: { '2': '2026-12-12' } };
+      },
+    };
+    const e = { BLOBS: fakeKV(), STATS: { idFromName: () => 'g', get: () => stub }, STATS_PASSWORD: 'pw', ...extra } as unknown as Env;
+    return { e, added, from: () => readFrom };
+  }
+  const beacon = (e: Env, body: unknown) => handle(new Request('https://k.site/api/e', { method: 'POST', body: JSON.stringify(body) }), e);
+
+  it('stores the event-list version only when it is a small whole number we know', async () => {
+    const { e, added } = env();
+    await beacon(e, { e: ['home_view'], v: 2 });
+    await beacon(e, { e: ['home_view'], v: 999 });
+    await beacon(e, { e: ['home_view'], v: '2' });
+    await beacon(e, { e: ['home_view'], v: 1.5 });
+    expect(added.map((a) => a.v)).toEqual([2, undefined, undefined, undefined]);
+  });
+
+  it('rejects disallowed names, arbitrary campaign values and anything personal', async () => {
+    const { e, added } = env();
+    await beacon(e, { e: ['campaign:summer-sale-9f2a', 'campaign:jamie@example.com', 'arrived_to:search./g/abc', 'qr_made:https://example.com', 'tool_from:split.sidebar', 'campaign:other', 'qr_made:wifi'], q: 'MyWifiPassword' });
+    expect(added).toEqual([{ names: ['campaign:other', 'qr_made:wifi'], v: undefined }]);
+    expect(JSON.stringify(added)).not.toMatch(/summer|jamie|example|Wifi/);
+  });
+
+  it('days=all reads everything kept and starts at the first stored day', async () => {
+    const { e, from } = env();
+    const res = await handle(new Request('https://k.site/api/stats?days=all', { headers: { 'X-Stats-Password': 'pw' } }), e);
+    const body = (await res.json()) as { from: string; versions: Record<string, string> };
+    expect(from()).toBe('2000-01-01');
+    expect(body.from).toBe('2026-12-02');
+    expect(body.versions).toEqual({ '2': '2026-12-12' });
+  });
+
+  it('private settings come only with the password, and bad settings give warnings, not errors', async () => {
+    const cfg = JSON.stringify({ targets: [{ metric: 'outside_visits', target: 500, from: '2026-12-01', to: '2026-12-31' }], annotations: [{ date: '2026-12-07', kind: 'launch', text: 'Secret launch plan' }] });
+    const { e } = env({ STATS_CONFIG: cfg });
+    const locked = await handle(new Request('https://k.site/api/stats?days=all'), e);
+    expect(locked.status).toBe(401);
+    expect(await locked.text()).not.toContain('Secret launch plan');
+    const ok = (await (await handle(new Request('https://k.site/api/stats?days=all', { headers: { 'X-Stats-Password': 'pw' } }), e)).json()) as { config: { targets: unknown[]; annotations: { text: string }[] }; configWarnings: string[] };
+    expect(ok.config.targets).toHaveLength(1);
+    expect(ok.config.annotations[0]!.text).toBe('Secret launch plan');
+    const bad = env({ STATS_CONFIG: '{oops' });
+    const b = (await (await handle(new Request('https://k.site/api/stats', { headers: { 'X-Stats-Password': 'pw' } }), bad.e)).json()) as { configWarnings: string[] };
+    expect(b.configWarnings[0]).toMatch(/not valid JSON/);
+  });
+
+  it('search and index status need the password too', async () => {
+    const { e } = env();
+    for (const path of ['/api/search', '/api/search-index']) {
+      expect((await handle(new Request(`https://k.site${path}`), e)).status).toBe(401);
+      expect((await handle(new Request(`https://k.site${path}`, { headers: { 'X-Stats-Password': 'nope' } }), e)).status).toBe(401);
+      const ok = await handle(new Request(`https://k.site${path}`, { headers: { 'X-Stats-Password': 'pw' } }), e);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(await ok.json()).toEqual({ connected: false, reason: 'not_set' });
+    }
+  });
+});
+
 describe("don't count this device", () => {
   it('skips all counting for requests marked X-Keyring-No-Count', async () => {
     const added: string[][] = [];

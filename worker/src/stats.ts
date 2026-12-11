@@ -1,6 +1,8 @@
 /**
  * Daily totals, kept in one SQLite-backed Durable Object.
  * Rows are (day, event name, count). Nothing else.
+ * Plus the first day each version of the event list was seen (a number and a date,
+ * the same for everyone), so newer events aren't shown as zeros before they existed.
  */
 import { DurableObject } from 'cloudflare:workers';
 
@@ -10,6 +12,10 @@ const KEEP_DAYS = 400;
 export interface StatsRead {
   days: string[];
   counts: Record<string, Record<string, number>>;
+  /** First day any count was stored (within the retention window). */
+  firstDay?: string;
+  /** Version of the event list → first day a batch with that version arrived. */
+  versions?: Record<string, string>;
 }
 
 export class Stats extends DurableObject<Record<string, unknown>> {
@@ -19,14 +25,16 @@ export class Stats extends DurableObject<Record<string, unknown>> {
       this.ctx.storage.sql.exec(
         // Search phrases were collected briefly and are no longer kept: drop any that exist.
         `CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, name));
-         DROP TABLE IF EXISTS searches;`,
+         DROP TABLE IF EXISTS searches;
+         CREATE TABLE IF NOT EXISTS versions (v INTEGER PRIMARY KEY, first_day TEXT NOT NULL);`,
       );
     });
   }
 
-  /** Add one to each name (repeats count twice). */
-  async add(day: string, names: string[]): Promise<void> {
+  /** Add one to each name (repeats count twice). v: the sender's event-list version, if any. */
+  async add(day: string, names: string[], v?: number): Promise<void> {
     const sql = this.ctx.storage.sql;
+    if (v !== undefined) sql.exec('INSERT OR IGNORE INTO versions (v, first_day) VALUES (?, ?)', v, day);
     for (const name of names) {
       sql.exec('INSERT INTO counts (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1', day, name);
     }
@@ -45,6 +53,9 @@ export class Stats extends DurableObject<Record<string, unknown>> {
       (counts[r.name] ??= {})[r.day] = r.n;
       days.add(r.day);
     }
-    return { days: [...days].sort(), counts };
+    const first = sql.exec<{ d: string | null }>('SELECT MIN(day) AS d FROM counts').toArray()[0]?.d ?? undefined;
+    const versions: Record<string, string> = {};
+    for (const r of sql.exec<{ v: number; first_day: string }>('SELECT v, first_day FROM versions')) versions[String(r.v)] = r.first_day;
+    return { days: [...days].sort(), counts, firstDay: first, versions };
   }
 }

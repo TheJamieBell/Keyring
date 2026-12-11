@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 // The tracker needs a browser; only the parsing is tested here.
 vi.mock('./track', () => ({ track: () => {} }));
 
-import { arrivalEvents, pageOf, referrerSource, sourceOf } from './source';
-import { isEvent, kindOf, PAGES, SOURCES } from './events';
+import { arrivalEvents, campaignOf, pageOf, referrerSource, sourceOf, toolLinkEvent } from './source';
+import { isEvent, kindOf, PAGES, SOURCE_KINDS, SOURCES, VARIANTS } from './events';
 
 const HOST = 'keyring.site';
 
@@ -61,10 +61,13 @@ describe('arrivals', () => {
   });
 
   it('counts the source, the landing page, and search landings', () => {
-    expect(arrivalEvents('', 'https://www.google.com/', '/qr', HOST)).toEqual(['arrived:google', 'landed:qr', 'search_landing:qr']);
-    expect(arrivalEvents('', 'https://chatgpt.com/', '/split', HOST)).toEqual(['arrived:chatgpt', 'landed:split', 'search_landing:split']);
-    expect(arrivalEvents('?utm_source=email', 'https://www.google.com/', '/qr', HOST)).toEqual(['arrived:email', 'landed:qr']);
-    expect(arrivalEvents('', '', '/', HOST)).toEqual(['arrived:direct', 'landed:home']);
+    expect(arrivalEvents('', 'https://www.google.com/', '/qr', HOST)).toEqual(['arrived:google', 'landed:qr', 'arrived_to:search.qr', 'search_landing:qr']);
+    expect(arrivalEvents('', 'https://chatgpt.com/', '/split', HOST)).toEqual(['arrived:chatgpt', 'landed:split', 'arrived_to:ai.split', 'search_landing:split']);
+    expect(arrivalEvents('?utm_source=email', 'https://www.google.com/', '/qr', HOST)).toEqual(['arrived:email', 'landed:qr', 'arrived_to:email.qr']);
+    // Direct stays "direct": never assumed to be a returning visitor.
+    expect(arrivalEvents('', '', '/', HOST)).toEqual(['arrived:direct', 'landed:home', 'arrived_to:direct.home']);
+    // A page we don't list still counts the arrival, without a landing.
+    expect(arrivalEvents('', '', '/404', HOST)).toEqual(['arrived:direct']);
     expect(arrivalEvents('', 'https://keyring.site/', '/split', HOST)).toEqual([]);
   });
 
@@ -77,5 +80,45 @@ describe('arrivals', () => {
     expect(isEvent('arrived:jamies-secret-list')).toBe(false);
     expect(kindOf('google')).toBe('search');
     expect(kindOf('claude')).toBe('ai');
+  });
+});
+
+describe('campaign labels', () => {
+  it('counts only allowlisted labels, and never the value itself', () => {
+    expect(campaignOf('?utm_campaign=Instagram-Intro')).toBe('instagram-intro');
+    expect(campaignOf('?utm_campaign=jamie%40example.com')).toBe('other');
+    expect(campaignOf('?utm_campaign=abc123unique')).toBe('other');
+    expect(campaignOf('?utm_source=email')).toBeNull();
+    const ev = arrivalEvents('?utm_source=instagram&utm_campaign=summer-sale-9f2a', '', '/', HOST);
+    expect(ev).toContain('campaign:other');
+    expect(ev.join(' ')).not.toContain('summer');
+    for (const c of VARIANTS.campaign) expect(isEvent(`campaign:${c}`)).toBe(true);
+  });
+});
+
+describe('source by landing page', () => {
+  it('every kind and page pair is an allowed, bounded name', () => {
+    for (const k of Object.keys(SOURCE_KINDS)) for (const p of Object.keys(PAGES)) expect(isEvent(`arrived_to:${k}.${p}`)).toBe(true);
+    expect(VARIANTS.arrived_to.length).toBe(Object.keys(SOURCE_KINDS).length * Object.keys(PAGES).length);
+    expect(isEvent('arrived_to:search./g/abc')).toBe(false);
+  });
+});
+
+describe('links to tools, by placement', () => {
+  const at = (header = false, footer = false, homeTag = false) => ({ header, footer, homeTag });
+  it('names the tool and a fixed placement', () => {
+    expect(toolLinkEvent('/split', '/', at(false, false, true), 'home')).toBe('tool_from:split.home-tag');
+    expect(toolLinkEvent('/qr', '/', at(true), 'home')).toBe('tool_from:qr.header');
+    expect(toolLinkEvent('/qr/wifi', '/guides/x', at(), 'guide')).toBe('tool_from:qr.guide');
+    expect(toolLinkEvent('/split/', '/qr', at(false, true), 'page')).toBe('tool_from:split.footer');
+    expect(toolLinkEvent('/qr', '/privacy', at(), 'page')).toBe('tool_from:qr.page');
+  });
+  it('ignores other links and links to the tool you are already in', () => {
+    expect(toolLinkEvent('/privacy', '/', at(), 'home')).toBeNull();
+    expect(toolLinkEvent('/qr', '/qr', at(true), 'page')).toBeNull();
+    expect(toolLinkEvent('/qr', '/qr/wifi', at(true), 'page')).toBeNull();
+  });
+  it('only produces allowed names', () => {
+    for (const t of ['split', 'qr']) for (const p of ['home-tag', 'header', 'footer', 'guide', 'page']) expect(isEvent(`tool_from:${t}.${p}`)).toBe(true);
   });
 });

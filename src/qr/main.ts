@@ -8,7 +8,7 @@ import '@fontsource-variable/figtree';
 import '../home/home.css';
 import './qr.css';
 import { track } from '../analytics/track';
-import { trackArrival } from '../analytics/source';
+import { trackArrival, trackToolLinks } from '../analytics/source';
 import type { EventName } from '../analytics/events';
 import FAQ_ALL from './faq.json';
 import FAQ_WIFI from './faq-wifi.json';
@@ -36,6 +36,12 @@ const look: Look = { fg: '#1b1a17', bg: '#ffffff', style: 'square', margin: 4 };
 let current: { payload: string; matrix: boolean[][] } | null = null;
 let checkTimer: number | undefined;
 let lastFailReported = '';
+/** The last scan check: which code it was for and whether it read back correctly. Kept in this page only. */
+let lastCheck: { payload: string; ok: boolean } | null = null;
+/** Counting a code as "made": once per type per page load, after the person typed and the code settled. */
+let userEdited = false;
+let madeTimer: number | undefined;
+const madeKinds = new Set<Kind>();
 
 const SWATCHES: [string, string, string][] = [
   ['Ink on white', '#1b1a17', '#ffffff'],
@@ -48,6 +54,7 @@ const SWATCHES: [string, string, string][] = [
 
 track('qr_view');
 trackArrival();
+trackToolLinks('page');
 
 /* ---------- What goes in the code ---------- */
 
@@ -122,6 +129,7 @@ async function checkScan() {
   const res = jsQR(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' });
   const want = new TextEncoder().encode(text);
   const ok = !!res && res.binaryData.length === want.length && res.binaryData.every((b, i) => b === want[i]);
+  if (current?.payload === text) lastCheck = { payload: text, ok };
   check.className = `check-line ${ok ? 'is-ok' : 'is-bad'}`;
   check.textContent = ok ? '✓ Scans correctly' : "Phones may struggle to read this. Try darker squares, a lighter background or the Square style.";
   if (!ok && lastFailReported !== text) {
@@ -185,6 +193,16 @@ function render() {
   preview.setAttribute('aria-label', kind === 'wifi' ? 'QR code to join the Wi-Fi network' : `QR code for ${text.slice(0, 80)}`);
   preview.setAttribute('role', 'img');
   buttons.forEach((b) => (b.disabled = false));
+  // A code counts as made when someone typed it and left it for a moment: not on every keystroke or colour change.
+  window.clearTimeout(madeTimer);
+  if (userEdited && !madeKinds.has(kind)) {
+    const k = kind;
+    madeTimer = window.setTimeout(() => {
+      if (!current || kind !== k || madeKinds.has(k)) return;
+      madeKinds.add(k);
+      track(`qr_made:${k}` as EventName);
+    }, 1500);
+  }
   window.clearTimeout(checkTimer);
   checkTimer = window.setTimeout(() => void checkScan(), 250);
 }
@@ -205,15 +223,28 @@ function save(blob: Blob, name: string) {
 const pngBlob = () =>
   new Promise<Blob>((resolve, reject) => toCanvas(current!.matrix, 1024).toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
 
+/** Whether the code being exported passed the scan check (counted with each export, never the code itself). */
+const checked = (): EventName => `qr_checked:${!current || lastCheck?.payload !== current.payload ? 'pending' : lastCheck.ok ? 'ok' : 'fail'}`;
+
 $('dl-png').addEventListener('click', async () => {
   if (!current) return;
-  save(await pngBlob(), `qr-${kind}.png`);
-  track('qr_download:png', `qr_kind:${kind}` as EventName);
+  try {
+    save(await pngBlob(), `qr-${kind}.png`);
+  } catch {
+    track('qr_export_fail:png');
+    return;
+  }
+  track('qr_download:png', `qr_kind:${kind}` as EventName, checked());
 });
 $('dl-svg').addEventListener('click', () => {
   if (!current) return;
-  save(new Blob([toSvg(current.matrix, look)], { type: 'image/svg+xml' }), `qr-${kind}.svg`);
-  track('qr_download:svg', `qr_kind:${kind}` as EventName);
+  try {
+    save(new Blob([toSvg(current.matrix, look)], { type: 'image/svg+xml' }), `qr-${kind}.svg`);
+  } catch {
+    track('qr_export_fail:svg');
+    return;
+  }
+  track('qr_download:svg', `qr_kind:${kind}` as EventName, checked());
 });
 $('copy-img').addEventListener('click', async () => {
   if (!current) return;
@@ -221,8 +252,9 @@ $('copy-img').addEventListener('click', async () => {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);
     btn.textContent = 'Copied';
-    track('qr_copy');
+    track('qr_copy', checked());
   } catch {
+    track('qr_export_fail:copy');
     btn.textContent = 'Can’t copy here. Download instead';
   }
   setTimeout(() => (btn.textContent = 'Copy image'), 2200);
@@ -232,6 +264,7 @@ $('copy-img').addEventListener('click', async () => {
 
 document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) =>
   b.addEventListener('click', () => {
+    if (b.dataset.kind !== kind) track(`qr_mode:${b.dataset.kind}` as EventName);
     kind = b.dataset.kind as Kind;
     document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== kind));
@@ -292,7 +325,11 @@ $('wifi-show').addEventListener('click', () => {
   $('wifi-show').setAttribute('aria-pressed', String(show));
 });
 
-$('qr-form').addEventListener('input', render);
+$('qr-form').addEventListener('input', (e) => {
+  // Only typing in the content fields counts towards "made", not just opening the page.
+  if ((e.target as Element).matches?.('input[type="text"], input[type="url"], input[type="password"], textarea, input:not([type])')) userEdited = true;
+  render();
+});
 $('qr-form').addEventListener('change', render);
 $('qr-form').addEventListener('submit', (e) => e.preventDefault());
 document.querySelector('.qr__look')!.addEventListener('input', render);

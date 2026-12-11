@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchReport, signedAssertion } from './gsc';
+import { PUBLIC_PATHS, indexReport, searchReport, signedAssertion } from './gsc';
 import { handle, type Env } from './handler';
 
 async function testKey() {
@@ -25,13 +25,20 @@ function fakeGoogle(opts: { sites?: string[]; tokenStatus?: number; queryStatus?
     if (url.includes('oauth2')) return opts.tokenStatus ? new Response('no', { status: opts.tokenStatus }) : ok({ access_token: 'tok' });
     if (url.endsWith('/sites')) return ok({ siteEntry: (opts.sites ?? ['https://keyring.site/', 'sc-domain:keyring.site']).map((siteUrl) => ({ siteUrl })) });
     if (opts.queryStatus) return new Response('no', { status: opts.queryStatus });
+    if (url.includes('urlInspection')) {
+      const b = JSON.parse(init!.body as string) as { inspectionUrl: string };
+      return b.inspectionUrl.endsWith('/privacy')
+        ? new Response('no', { status: 429 })
+        : ok({ inspectionResult: { indexStatusResult: { verdict: 'PASS', coverageState: 'Submitted and indexed', googleCanonical: b.inspectionUrl, lastCrawlTime: '2026-12-09T03:00:00Z' } } });
+    }
     const body = JSON.parse(init!.body as string) as { dimensions: string[]; startDate: string };
     const prev = body.startDate < '2026-11-05';
     const d = body.dimensions.join(',');
     if (d === '') return ok({ rows: [{ keys: [], clicks: prev ? 1 : 4, impressions: prev ? 50 : 200, ctr: 0.02, position: 18 }] });
     if (d === 'query,page') return ok({ rows: [{ keys: ['free qr code generator', 'https://keyring.site/qr'], clicks: 1, impressions: 90, ctr: 0.011, position: prev ? 30 : 12 }] });
     if (d === 'page') return ok({ rows: [{ keys: ['https://keyring.site/qr'], clicks: 3, impressions: 120, ctr: 0.025, position: 14 }] });
-    if (d === 'date') return ok({ rows: [{ keys: ['2026-12-01'], clicks: 1, impressions: 9, ctr: 0.1, position: 10 }] });
+    if (d === 'date') return ok({ rows: [{ keys: ['2026-12-01'], clicks: 1, impressions: 9, ctr: 0.1, position: 10 }], metadata: { first_incomplete_date: '2026-12-01' } });
+    if (d === 'query') return ok({ rows: prev ? [{ keys: ['old search'], clicks: 0, impressions: 7, ctr: 0, position: 40 }] : [{ keys: ['free qr code generator'], clicks: 1, impressions: 95, ctr: 0.01, position: 12 }] });
     return ok({ rows: [{ keys: ['gbr'], clicks: 3, impressions: 150, ctr: 0.02, position: 15 }] });
   }) as typeof fetch;
   return { f, calls };
@@ -69,6 +76,14 @@ describe('Search Console', () => {
     expect(r.queries[0]).toMatchObject({ query: 'free qr code generator', page: 'https://keyring.site/qr', position: 12, prevPosition: 30 });
     expect(r.pages[0]).toMatchObject({ page: 'https://keyring.site/qr', prevImpressions: 120 });
     expect(r.countries[0]!.country).toBe('gbr');
+    // 7- and 90-day windows, Google's provisional day, search-only totals and lost searches.
+    expect([r.week.from, r.week.to, r.week.prevTo]).toEqual(['2026-11-26', '2026-12-02', '2026-11-25']);
+    expect([r.quarter.from, r.quarter.prevTo]).toEqual(['2026-09-04', '2026-09-03']);
+    expect(r.firstIncompleteDate).toBe('2026-12-01');
+    expect(r.queryTotals[0]).toMatchObject({ query: 'free qr code generator', impressions: 95, prevImpressions: 0 });
+    expect(r.lostQueries).toEqual([{ query: 'old search', prevImpressions: 7, prevClicks: 0 }]);
+    // Every request is a read-only Search Analytics query.
+    for (const c of calls.filter((x) => x.url.includes('searchAnalytics'))) expect(JSON.parse(c.body!).dataState).toBe('all');
     // Only read-only Search Console addresses are ever called.
     for (const c of calls) expect(c.url).toMatch(/^https:\/\/(oauth2|searchconsole)\.googleapis\.com\//);
   });
@@ -80,5 +95,21 @@ describe('Search Console', () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get('Cache-Control')).toBe('private, no-store');
     expect(await ok.json()).toEqual({ connected: false, reason: 'not_set' });
+  });
+});
+
+describe('index status', () => {
+  it('inspects only the public pages, read-only, and survives a page Google refuses', async () => {
+    const { pem } = await testKey();
+    const { f, calls } = fakeGoogle();
+    const r = await indexReport({ GSC_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'bot@x', private_key: pem }) }, f, [...PUBLIC_PATHS, '/g/someGroupId']);
+    if (!r.connected) throw new Error('expected a report');
+    const inspected = calls.filter((c) => c.url.includes('urlInspection')).map((c) => JSON.parse(c.body!).inspectionUrl as string);
+    expect(inspected.length).toBe(PUBLIC_PATHS.length);
+    expect(inspected.some((u) => u.includes('/g/'))).toBe(false);
+    expect(r.rows.find((x) => x.path === '/')).toMatchObject({ verdict: 'PASS', googleCanonical: 'https://keyring.site/' });
+    expect(r.rows.find((x) => x.path === '/privacy')).toMatchObject({ verdict: 'unavailable' });
+    // Never submits URLs or asks for indexing: only inspect and read-only endpoints.
+    for (const c of calls) expect(c.url).toMatch(/^https:\/\/(oauth2\.googleapis\.com\/token|searchconsole\.googleapis\.com\/(webmasters\/v3\/sites|v1\/urlInspection\/index:inspect))/);
   });
 });

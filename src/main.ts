@@ -6,7 +6,7 @@ import { renderCreate } from './screens/create';
 import { renderGroup } from './screens/group';
 import { renderPrivacy } from './screens/privacy';
 import type { GroupSession } from './sync/session';
-import { trackArrival } from './analytics/source';
+import { trackArrival, trackToolLinks } from './analytics/source';
 
 const root = document.getElementById('app')!;
 let current: GroupSession | undefined;
@@ -14,6 +14,7 @@ let navId = 0;
 
 // Tagged links (?utm_source=…) to /split. Never on group links: those are only ever shared privately.
 trackArrival();
+trackToolLinks('page');
 
 function route(state?: { justCreated?: boolean; session?: GroupSession }) {
   current?.stop();

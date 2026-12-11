@@ -154,3 +154,16 @@ From the design audit, approved after a preview.
 - **Privacy wording is exact.** Footers say "No accounts, no ads, no cookies. We count anonymous totals only." instead of "No tracking. No trace.", and "Do you track me?" opens with "Not as a person." A test keeps "No tracking" and "No trace" out of the homepage body.
 - **No eyebrow labels on site pages.** The emoji in Split's "locked with a key" note is now a drawn padlock (decision 5). Toasts sit at the top of the screen, clear of the payment rows. The member row fades at its edge to show it scrolls. Stacked links are at least 44px tall.
 - Titles, descriptions, canonicals, structured data and URLs are unchanged.
+
+## 11 Dec 2026: Growth dashboard and report
+
+The private `/stats` page and its report, extended for growth decisions. Details in `docs/stats.md`.
+
+- **Still anonymous daily totals only.** New counts are bounded variants (source kind × landing page, allowlisted campaign labels, link placement, QR type, fixed error reasons). No identifiers, cookies, hourly buckets, referrer addresses, query strings or typed text. Unlisted campaign labels count as "other".
+- **"Not measured" is not zero.** The browser sends the version of the event list (one number, the same for everyone); the Worker keeps the first day each version arrived. Newer events show as "not measured" before that day.
+- **Success means success.** Link copies count after the clipboard write; a completed share sheet is its own count and is described as "the phone reported a share", not a sent link; joins count once the name is claimed; QR exports count after the file or image is produced, with the scan-check state of that code; a QR code counts as "made" once per type per page load after typing settles.
+- **No rolling 24 hours.** Counts are daily; hourly counts at this volume could reveal when one person used the site. "Last N days" are complete days ending yesterday; today is shown as partial.
+- **Targets and dated notes are private settings** in the `STATS_CONFIG` Worker secret, returned only with the password. They are not in this public repository.
+- **Observations compare separate totals as separate totals.** They never claim drop-off, conversion or cause, and stay quiet or say "small sample" below configurable thresholds.
+- **Search Console adds 7- and 90-day windows, search-only totals, new and lost searches, brand classification and read-only URL inspection** of the public pages. "keyring" alone counts as ambiguous, not branded. Nothing is submitted to Google.
+- **Privacy page** now lists the new counts, and no longer mentions the homepage search box (removed on 7 Dec).

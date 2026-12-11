@@ -12,7 +12,7 @@
  * Never runs on group links. Tags are then removed from the address bar, so links
  * people copy and pass on don't carry them.
  */
-import { PAGES, SOURCES, kindOf, type EventName } from './events';
+import { CAMPAIGNS, PAGES, SOURCES, kindOf, type EventName } from './events';
 import { track } from './track';
 
 const TAG_ALIASES: Record<string, string> = {
@@ -42,6 +42,16 @@ export function sourceOf(search: string): string | null {
   if (!raw) return null;
   if (SOURCES.includes(raw) && raw !== 'direct' && raw !== 'referral') return raw;
   return TAG_ALIASES[raw] ?? 'other';
+}
+
+/**
+ * A campaign label from utm_campaign, only if it's on the fixed list in events.ts.
+ * Anything else becomes "other": the value people put in a link is never sent.
+ */
+export function campaignOf(search: string): string | null {
+  const raw = (new URLSearchParams(search).get('utm_campaign') ?? '').trim().toLowerCase();
+  if (!raw) return null;
+  return (CAMPAIGNS as readonly string[]).includes(raw) ? raw : 'other';
 }
 
 /** Referring sites, matched on the end of the host name. Order matters: Gemini before Google. */
@@ -115,11 +125,13 @@ export function arrivalEvents(search: string, referrer: string, path: string, ow
   if (!src) return [];
   const out = [`arrived:${src}`];
   const page = pageOf(path);
+  const kind = kindOf(src);
   if (page) {
-    out.push(`landed:${page}`);
-    const kind = kindOf(src);
+    out.push(`landed:${page}`, `arrived_to:${kind}.${page}`);
     if (kind === 'search' || kind === 'ai') out.push(`search_landing:${page}`);
   }
+  const campaign = campaignOf(search);
+  if (campaign) out.push(`campaign:${campaign}`);
   return out;
 }
 
@@ -138,4 +150,35 @@ export function trackArrival() {
   } catch {
     /* leave the address alone */
   }
+}
+
+/* ---------- Links to tools, by where they were clicked ---------- */
+
+const TOOL_PATHS: Record<string, string> = { '/split': 'split', '/qr': 'qr', '/qr/wifi': 'qr' };
+
+/** Which tool a link goes to, and where on the page it sat. Pure, for tests. */
+export function toolLinkEvent(linkPath: string, currentPath: string, where: { header: boolean; footer: boolean; homeTag: boolean }, pageKind: 'home' | 'guide' | 'page'): string | null {
+  const norm = (p: string) => p.replace(/\/+$/, '') || '/';
+  const tool = TOOL_PATHS[norm(linkPath)];
+  if (!tool) return null;
+  // A link to the tool you're already in isn't discovery.
+  if (TOOL_PATHS[norm(currentPath)] === tool) return null;
+  const place = where.header ? 'header' : where.footer ? 'footer' : where.homeTag ? 'home-tag' : pageKind === 'guide' ? 'guide' : 'page';
+  return `tool_from:${tool}.${place}`;
+}
+
+/**
+ * Count clicks on links to a live tool, by placement, and on the feedback link.
+ * Only the tool and a fixed placement name are sent.
+ */
+export function trackToolLinks(pageKind: 'home' | 'guide' | 'page') {
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a) return;
+    // The feedback form. "Suggest a tool" uses the same form and is counted on its own (suggest_click).
+    if (a.hostname === 'tally.so' && !a.hasAttribute('data-suggest')) return track('feedback_click');
+    if (a.origin !== location.origin) return;
+    const name = toolLinkEvent(a.pathname, location.pathname, { header: !!a.closest('header'), footer: !!a.closest('footer'), homeTag: a.hasAttribute('data-open') }, pageKind);
+    if (name) track(name as EventName);
+  }, { capture: true });
 }

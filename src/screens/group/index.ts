@@ -27,6 +27,7 @@ export async function renderGroup(
 ): Promise<GroupSession | undefined> {
   const link = parseShareLink(location);
   if (!link) {
+    track('link_problem:no-key');
     replace(root, messageScreen('oops', 'This link is missing its key', 'Group links have a long key at the end, after a # sign. Ask whoever shared it to send the whole link again.', h('a', { class: 'btn', href: '/split' }, 'Start a new group')));
     return undefined;
   }
@@ -40,9 +41,12 @@ export async function renderGroup(
       if (e instanceof NotFoundError) {
         forgetGroup(link.groupId);
         replace(root, messageScreen('oops', 'This group has gone', 'It was ended by whoever started it, or nobody touched it for 30 days and it deleted itself. There is no copy anywhere.', h('a', { class: 'btn btn--primary', href: '/split' }, 'Start a new group')));
+        // Counted by the server as group_missing.
       } else if (e instanceof WrongKeyError) {
+        track('link_problem:wrong-key');
         replace(root, messageScreen('oops', "That key doesn't fit", "The link might be cut off, or it's an old link. Ask whoever shared it to send the latest one.", h('a', { class: 'btn', href: '/split' }, 'Go to Split')));
       } else {
+        track('link_problem:offline');
         replace(root, messageScreen('oops', "Can't reach the server", 'Check your connection and try again. Your group is safe.', h('button', { class: 'btn btn--primary', type: 'button', onclick: () => location.reload() }, 'Try again')));
       }
       return undefined;
@@ -90,9 +94,9 @@ function drawJoin(ctx: Ctx) {
 
   trackOnce('join_view', `join:${ctx.session.id}`);
   const become = (id: Id, isNew = false) => {
-    track(isNew ? 'join_added_self' : 'join_picked');
     const member = ctx.session.group.members.find((m) => m.id === id);
     if (!member) return;
+    track(isNew ? 'join_added_self' : 'join_picked');
     const ops = [];
     if (!member.joinedAt) ops.push({ t: 'claimMember' as const, id, at: Date.now() }, logOp(id, { t: 'joined', member: id }));
     if (ops.length) ctx.session.update(...ops);

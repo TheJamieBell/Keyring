@@ -135,14 +135,17 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     submit,
   );
 
+  // Starting setup: the first time someone types into the form on this page load.
+  form.addEventListener('input', () => trackOnce('create_start'), { once: true });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     addPerson();
     const name = nameInput.value.trim();
     const you = youInput.value.trim();
-    if (!name) return fail('Give your group a name first.', nameInput);
-    if (!you) return fail('Add your own name so the group knows who you are.', youInput);
-    if (others.length === 0) return fail('Add at least one other person to split with.', personInput);
+    if (!name) return fail('Give your group a name first.', nameInput, 'no-name');
+    if (!you) return fail('Add your own name so the group knows who you are.', youInput, 'no-you');
+    if (others.length === 0) return fail('Add at least one other person to split with.', personInput, 'no-others');
 
     submit.disabled = true;
     submit.textContent = 'Sealing…';
@@ -162,12 +165,13 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     } catch {
       submit.disabled = false;
       submit.textContent = 'Seal it';
-      fail("Couldn't reach the server. Check your connection and try again.");
+      fail("Couldn't reach the server. Check your connection and try again.", undefined, 'network');
     }
   });
 
-  function fail(msg: string, focus?: HTMLElement) {
-    track('create_error');
+  function fail(msg: string, focus: HTMLElement | undefined, why: 'no-name' | 'no-you' | 'no-others' | 'network') {
+    // create_error is the running total (kept for continuity); create_problem says which reason, from a fixed list.
+    track('create_error', `create_problem:${why}`);
     error.textContent = msg;
     // On a phone the problem may be off screen: bring the field (or the message) into view.
     (focus ?? error).scrollIntoView({ block: 'center', behavior: 'smooth' });

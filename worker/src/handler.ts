@@ -17,9 +17,10 @@
  * ever matters, move storage to a Durable Object (also on the free plan).
  */
 
-import { isEvent, MAX_BATCH } from '../../src/analytics/events';
+import { DEFS_VERSION, isEvent, MAX_BATCH } from '../../src/analytics/events';
+import { parseConfig } from '../../src/stats/config';
 import type { StatsRead } from './stats';
-import { searchReport, type GscEnv } from './gsc';
+import { indexReport, searchReport, type GscEnv } from './gsc';
 import { fetchRates } from './rates';
 
 export interface RateLimiter {
@@ -28,7 +29,7 @@ export interface RateLimiter {
 
 /** What the handler needs from the Stats Durable Object (see stats.ts). */
 export interface StatsStub {
-  add(day: string, names: string[]): Promise<void>;
+  add(day: string, names: string[], v?: number): Promise<void>;
   read(fromDay: string): Promise<StatsRead>;
 }
 export interface StatsNamespace {
@@ -46,6 +47,8 @@ export interface Env extends GscEnv {
   EVENT_LIMITER?: RateLimiter;
   /** Password for the stats page. A Worker secret, never in the repo. Without it, stats stay locked. */
   STATS_PASSWORD?: string;
+  /** Private stats settings (targets, dated notes, thresholds) as JSON. A Worker secret; see src/stats/config.ts. */
+  STATS_CONFIG?: string;
   /** Limits stats password attempts per IP. */
   STATS_LIMITER?: RateLimiter;
   /** Comma-separated origins allowed to call the API, e.g. "https://keyring.pages.dev". */
@@ -78,7 +81,7 @@ export interface WaitUntil {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Periods the stats page can ask for (twice the shown range, for comparisons). */
+/** Periods the stats page can ask for (twice the shown range, for comparisons), or days=all for everything kept. */
 const STATS_RANGES = [14, 60, 180];
 
 /** Compares hashes, so the check takes the same time however much of a guess is right. No password set = locked. */
@@ -95,10 +98,10 @@ async function passwordOk(given: string | null, expected: string | undefined): P
 }
 
 /** Count events in the background. Never blocks or fails a request. */
-function count(env: Env, ctx: WaitUntil | undefined, names: string[]) {
+function count(env: Env, ctx: WaitUntil | undefined, names: string[], v?: number) {
   if (!env.STATS || !names.length) return;
   const stub = env.STATS.get(env.STATS.idFromName('global'));
-  const p = stub.add(today(), names).catch(() => {});
+  const p = stub.add(today(), names, v).catch(() => {});
   if (ctx) ctx.waitUntil(p);
 }
 
@@ -151,7 +154,7 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
       const { success } = await env.EVENT_LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' });
       if (!success) return empty(204);
     }
-    let body: { e?: unknown };
+    let body: { e?: unknown; v?: unknown };
     try {
       const text = await req.text();
       if (text.length > 4096) return empty(413);
@@ -160,8 +163,10 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
       return empty(400);
     }
     const names = Array.isArray(body.e) ? body.e.filter(isEvent).slice(0, MAX_BATCH) : [];
-    // Only names are read. Anything else in the body (older app versions sent search text) is ignored.
-    count(env, ctx, names);
+    // Only names and the event-list version (a small whole number, the same for everyone) are read.
+    // Anything else in the body (older app versions sent search text) is ignored.
+    const v = typeof body.v === 'number' && Number.isInteger(body.v) && body.v >= 1 && body.v <= DEFS_VERSION ? body.v : undefined;
+    count(env, ctx, names, v);
     return empty(204);
   }
 
@@ -193,7 +198,7 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
 
   // Private stats (keyring.site/stats): our anonymous daily totals, and Google Search Console.
   // Both need the password in X-Stats-Password, and are never cached in browsers.
-  if (url.pathname === '/api/stats' || url.pathname === '/api/search') {
+  if (url.pathname === '/api/stats' || url.pathname === '/api/search' || url.pathname === '/api/search-index') {
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     if (env.STATS_LIMITER) {
       const { success } = await env.STATS_LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' });
@@ -206,25 +211,43 @@ export async function handle(req: Request, env: Env, ctx?: WaitUntil): Promise<R
     }
     const priv = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
 
-    if (url.pathname === '/api/search') {
-      // Google's numbers change once a day at most: keep a copy for 6 hours (this Worker's cache only).
+    if (url.pathname === '/api/search-index') {
+      // Google's index status for our public pages only. Slow and rate-limited by Google: keep it for a day.
       const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
-      const key = new Request(`${url.origin}/__cache/search-console-v1`);
+      const key = new Request(`${url.origin}/__cache/search-index-v1`);
       if (url.searchParams.get('fresh') !== '1') {
         const hit = await cache?.match(key);
         if (hit) return new Response(hit.body, { status: 200, headers: priv });
       }
-      const report = await searchReport(env);
+      const report = await indexReport(env, env.FETCH ?? fetch);
+      const body = JSON.stringify(report);
+      if (cache && report.connected) ctx?.waitUntil(cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })));
+      return new Response(body, { status: 200, headers: priv });
+    }
+
+    if (url.pathname === '/api/search') {
+      // Google's numbers change once a day at most: keep a copy for 6 hours (this Worker's cache only).
+      const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+      const key = new Request(`${url.origin}/__cache/search-console-v2`);
+      if (url.searchParams.get('fresh') !== '1') {
+        const hit = await cache?.match(key);
+        if (hit) return new Response(hit.body, { status: 200, headers: priv });
+      }
+      const report = await searchReport(env, env.FETCH ?? fetch);
       const body = JSON.stringify(report);
       if (cache && report.connected) ctx?.waitUntil(cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' } })));
       return new Response(body, { status: 200, headers: priv });
     }
 
     if (!env.STATS) return json(404, { error: 'not_found' });
+    const all = url.searchParams.get('days') === 'all';
     const days = STATS_RANGES.includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 60;
-    const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    let from = all ? '2000-01-01' : new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
     const data = await env.STATS.get(env.STATS.idFromName('global')).read(from);
-    return new Response(JSON.stringify({ ...data, from, to: today() }), { status: 200, headers: priv });
+    if (all) from = data.firstDay ?? data.days[0] ?? today();
+    // Targets and dated notes: private settings, only ever sent with the password.
+    const { config, warnings } = parseConfig(env.STATS_CONFIG);
+    return new Response(JSON.stringify({ ...data, from, to: today(), config, configWarnings: warnings }), { status: 200, headers: priv });
   }
 
   const m = /^\/api\/blob\/([^/]+)$/.exec(url.pathname);

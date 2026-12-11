@@ -10,6 +10,11 @@
  * We don't store it: it's fetched when the stats page asks, and cached for a few hours.
  */
 
+import { PAGES } from '../../src/analytics/events';
+
+/** The public, indexable pages (the same list the stats page counts landings on). */
+export const PUBLIC_PATHS = Object.values(PAGES);
+
 export interface GscEnv {
   /** The service account's JSON key (a Worker secret). */
   GSC_SERVICE_ACCOUNT?: string;
@@ -34,22 +39,41 @@ export interface Totals {
   position: number;
 }
 
-export interface SearchReport {
-  connected: true;
-  site: string;
-  /** Current period (28 days, ending yesterday) and the 28 days before it. */
+export interface Window {
   from: string;
   to: string;
   prevFrom: string;
   prevTo: string;
   totals: Totals;
   prevTotals: Totals;
-  daily: { date: string; clicks: number; impressions: number }[];
-  /** Search phrase + the page Google showed for it. */
-  queries: { query: string; page: string; clicks: number; impressions: number; ctr: number; position: number; prevPosition: number | null; prevImpressions: number }[];
-  pages: { page: string; clicks: number; impressions: number; ctr: number; position: number; prevImpressions: number }[];
-  countries: { country: string; clicks: number; impressions: number }[];
-  devices: { device: string; clicks: number; impressions: number }[];
+}
+
+export interface SearchReport {
+  connected: true;
+  site: string;
+  /** Main window: 28 days ending yesterday (Pacific time, Google's days), and the 28 before. */
+  from: string;
+  to: string;
+  prevFrom: string;
+  prevTo: string;
+  totals: Totals;
+  prevTotals: Totals;
+  /** The same totals for 7 and 90 days, each with the window before. */
+  week: Window;
+  quarter: Window;
+  /** Every day of the last 180, where Google has a row. */
+  daily: { date: string; clicks: number; impressions: number; ctr: number; position: number }[];
+  /** Google's first day still being collected ("provisional"), if it said. */
+  firstIncompleteDate: string | null;
+  /** Search phrase + the page Google showed for it (28 days). */
+  queries: { query: string; page: string; clicks: number; impressions: number; ctr: number; position: number; prevPosition: number | null; prevImpressions: number; prevClicks: number }[];
+  /** Search phrase alone, all pages together (28 days). Totals differ from the rows above: see the notes. */
+  queryTotals: { query: string; clicks: number; impressions: number; ctr: number; position: number; prevImpressions: number; prevClicks: number; prevPosition: number | null }[];
+  /** Phrases that had impressions in the previous 28 days but none now. */
+  lostQueries: { query: string; prevImpressions: number; prevClicks: number }[];
+  pages: { page: string; clicks: number; impressions: number; ctr: number; position: number; prevImpressions: number; prevClicks: number; prevPosition: number | null }[];
+  countries: { country: string; clicks: number; impressions: number; ctr: number; position: number }[];
+  devices: { device: string; clicks: number; impressions: number; ctr: number; position: number }[];
   fetchedAt: string;
 }
 
@@ -97,15 +121,20 @@ function totalsOf(rows: GscRow[]): Totals {
   return r ? { clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position } : { clicks: 0, impressions: 0, ctr: 0, position: 0 };
 }
 
-export async function searchReport(env: GscEnv, f: Fetch = fetch, today = new Date()): Promise<SearchReport | SearchUnavailable> {
-  if (!env.GSC_SERVICE_ACCOUNT) return { connected: false, reason: 'not_set' };
+type Connected = { ok: true; token: string; account: string; site: string };
+type Failed = { ok: false; result: SearchUnavailable };
+
+/** Get a read-only token and find the property. Shared by the search report and the index check. */
+async function connect(env: GscEnv, f: Fetch): Promise<Connected | Failed> {
+  const fail = (result: SearchUnavailable): Failed => ({ ok: false, result });
+  if (!env.GSC_SERVICE_ACCOUNT) return fail({ connected: false, reason: 'not_set' });
   let sa: { client_email?: string; private_key?: string };
   try {
     sa = JSON.parse(env.GSC_SERVICE_ACCOUNT);
   } catch {
-    return { connected: false, reason: 'bad_key', detail: 'The secret is not valid JSON. Paste the whole key file.' };
+    return fail({ connected: false, reason: 'bad_key', detail: 'The secret is not valid JSON. Paste the whole key file.' });
   }
-  if (!sa.client_email || !sa.private_key) return { connected: false, reason: 'bad_key', detail: 'The key file has no client_email or private_key.' };
+  if (!sa.client_email || !sa.private_key) return fail({ connected: false, reason: 'bad_key', detail: 'The key file has no client_email or private_key.' });
   const account = sa.client_email;
 
   let token: string;
@@ -116,71 +145,102 @@ export async function searchReport(env: GscEnv, f: Fetch = fetch, today = new Da
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
     });
-    if (!res.ok) return { connected: false, reason: 'auth', account, detail: `Google said ${res.status}.` };
+    if (!res.ok) return fail({ connected: false, reason: 'auth', account, detail: `Google said ${res.status}.` });
     token = ((await res.json()) as { access_token: string }).access_token;
   } catch {
-    return { connected: false, reason: 'bad_key', account, detail: "The private key couldn't be read." };
+    return fail({ connected: false, reason: 'bad_key', account, detail: "The private key couldn't be read." });
   }
-  const auth = { Authorization: `Bearer ${token}` };
 
   // Which property? Prefer the setting, then a domain property, then the https one.
   let site = env.GSC_SITE;
   if (!site) {
-    const res = await f(`${API}/sites`, { headers: auth });
-    if (!res.ok) return { connected: false, reason: 'error', account, detail: `Listing properties: ${res.status}.` };
-    const list = (((await res.json()) as { siteEntry?: { siteUrl: string }[] }).siteEntry ?? []).map((s) => s.siteUrl);
-    site = list.find((s) => s === 'sc-domain:keyring.site') ?? list.find((s) => s.includes('keyring.site'));
-    if (!site) return { connected: false, reason: 'no_site', account };
+    const res = await f(`${API}/sites`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return fail({ connected: false, reason: 'error', account, detail: `Listing properties: ${res.status}.` });
+    const list = (((await res.json()) as { siteEntry?: { siteUrl: string }[] }).siteEntry ?? []).map((x) => x.siteUrl);
+    site = list.find((x) => x === 'sc-domain:keyring.site') ?? list.find((x) => x.includes('keyring.site'));
+    if (!site) return fail({ connected: false, reason: 'no_site', account });
   }
+  return { ok: true, token, account, site };
+}
 
-  // Search Console data runs about two days behind; "all" includes the freshest numbers.
-  const to = addDays(day(today), -1);
-  const from = addDays(to, -27);
+/** A window of n days ending on `to`, and the n days before it. */
+function windowOf(to: string, n: number) {
+  const from = addDays(to, -(n - 1));
   const prevTo = addDays(from, -1);
-  const prevFrom = addDays(prevTo, -27);
+  return { from, to, prevFrom: addDays(prevTo, -(n - 1)), prevTo };
+}
 
-  const q = async (startDate: string, endDate: string, dimensions: string[], rowLimit = 250): Promise<GscRow[]> => {
-    const res = await f(`${API}/sites/${encodeURIComponent(site!)}/searchAnalytics/query`, {
+export async function searchReport(env: GscEnv, f: Fetch = fetch, today = new Date()): Promise<SearchReport | SearchUnavailable> {
+  const c = await connect(env, f);
+  if (!c.ok) return c.result;
+  const { token, account, site } = c;
+  const auth = { Authorization: `Bearer ${token}` };
+
+  // Search Console data runs about two days behind; "all" includes the freshest (provisional) numbers.
+  const to = addDays(day(today), -1);
+  const m = windowOf(to, 28), w = windowOf(to, 7), qt = windowOf(to, 90);
+
+  const q = async (startDate: string, endDate: string, dimensions: string[], rowLimit = 250): Promise<{ rows: GscRow[]; firstIncomplete: string | null }> => {
+    const res = await f(`${API}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
       method: 'POST',
       headers: { ...auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({ startDate, endDate, dimensions, rowLimit, dataState: 'all' }),
     });
     if (res.status === 403) throw Object.assign(new Error('no_site'), { code: 'no_site' });
     if (!res.ok) throw Object.assign(new Error(`query ${res.status}`), { code: 'error' });
-    return ((await res.json()) as { rows?: GscRow[] }).rows ?? [];
+    const j = (await res.json()) as { rows?: GscRow[]; metadata?: { first_incomplete_date?: string; firstIncompleteDate?: string } };
+    return { rows: j.rows ?? [], firstIncomplete: j.metadata?.first_incomplete_date ?? j.metadata?.firstIncompleteDate ?? null };
   };
+  const rows = async (...a: Parameters<typeof q>) => (await q(...a)).rows;
 
   try {
-    const [tot, prevTot, daily, qp, prevQp, pages, prevPages, countries, devices] = await Promise.all([
-      q(from, to, []),
-      q(prevFrom, prevTo, []),
-      q(prevFrom, to, ['date'], 100),
-      q(from, to, ['query', 'page'], 200),
-      q(prevFrom, prevTo, ['query', 'page'], 500),
-      q(from, to, ['page'], 100),
-      q(prevFrom, prevTo, ['page'], 100),
-      q(from, to, ['country'], 10),
-      q(from, to, ['device'], 5),
+    const [tot, prevTot, wTot, wPrev, qTot, qPrev, daily, qp, prevQp, qOnly, prevQOnly, pages, prevPages, countries, devices] = await Promise.all([
+      rows(m.from, m.to, []),
+      rows(m.prevFrom, m.prevTo, []),
+      rows(w.from, w.to, []),
+      rows(w.prevFrom, w.prevTo, []),
+      rows(qt.from, qt.to, []),
+      rows(qt.prevFrom, qt.prevTo, []),
+      q(addDays(to, -179), to, ['date'], 200),
+      rows(m.from, m.to, ['query', 'page'], 1000),
+      rows(m.prevFrom, m.prevTo, ['query', 'page'], 1000),
+      rows(m.from, m.to, ['query'], 1000),
+      rows(m.prevFrom, m.prevTo, ['query'], 1000),
+      rows(m.from, m.to, ['page'], 200),
+      rows(m.prevFrom, m.prevTo, ['page'], 200),
+      rows(m.from, m.to, ['country'], 15),
+      rows(m.from, m.to, ['device'], 5),
     ]);
     const prevQ = new Map(prevQp.map((r) => [r.keys.join('\u0000'), r]));
+    const prevQO = new Map(prevQOnly.map((r) => [r.keys[0]!, r]));
+    const nowQO = new Set(qOnly.map((r) => r.keys[0]!));
     const prevP = new Map(prevPages.map((r) => [r.keys[0]!, r]));
+    const four = (r: GscRow) => ({ clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position });
     return {
       connected: true,
       site,
-      from,
-      to,
-      prevFrom,
-      prevTo,
+      ...m,
       totals: totalsOf(tot),
       prevTotals: totalsOf(prevTot),
-      daily: daily.map((r) => ({ date: r.keys[0]!, clicks: r.clicks, impressions: r.impressions })),
+      week: { ...w, totals: totalsOf(wTot), prevTotals: totalsOf(wPrev) },
+      quarter: { ...qt, totals: totalsOf(qTot), prevTotals: totalsOf(qPrev) },
+      daily: daily.rows.map((r) => ({ date: r.keys[0]!, ...four(r) })),
+      firstIncompleteDate: daily.firstIncomplete,
       queries: qp.map((r) => {
         const p = prevQ.get(r.keys.join('\u0000'));
-        return { query: r.keys[0]!, page: r.keys[1]!, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position, prevPosition: p?.position ?? null, prevImpressions: p?.impressions ?? 0 };
+        return { query: r.keys[0]!, page: r.keys[1]!, ...four(r), prevPosition: p?.position ?? null, prevImpressions: p?.impressions ?? 0, prevClicks: p?.clicks ?? 0 };
       }),
-      pages: pages.map((r) => ({ page: r.keys[0]!, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position, prevImpressions: prevP.get(r.keys[0]!)?.impressions ?? 0 })),
-      countries: countries.map((r) => ({ country: r.keys[0]!, clicks: r.clicks, impressions: r.impressions })),
-      devices: devices.map((r) => ({ device: r.keys[0]!, clicks: r.clicks, impressions: r.impressions })),
+      queryTotals: qOnly.map((r) => {
+        const p = prevQO.get(r.keys[0]!);
+        return { query: r.keys[0]!, ...four(r), prevImpressions: p?.impressions ?? 0, prevClicks: p?.clicks ?? 0, prevPosition: p?.position ?? null };
+      }),
+      lostQueries: prevQOnly.filter((r) => !nowQO.has(r.keys[0]!)).map((r) => ({ query: r.keys[0]!, prevImpressions: r.impressions, prevClicks: r.clicks })),
+      pages: pages.map((r) => {
+        const p = prevP.get(r.keys[0]!);
+        return { page: r.keys[0]!, ...four(r), prevImpressions: p?.impressions ?? 0, prevClicks: p?.clicks ?? 0, prevPosition: p?.position ?? null };
+      }),
+      countries: countries.map((r) => ({ country: r.keys[0]!, ...four(r) })),
+      devices: devices.map((r) => ({ device: r.keys[0]!, ...four(r) })),
       fetchedAt: new Date().toISOString(),
     };
   } catch (e) {
@@ -188,4 +248,50 @@ export async function searchReport(env: GscEnv, f: Fetch = fetch, today = new Da
     if (code === 'no_site') return { connected: false, reason: 'no_site', account };
     return { connected: false, reason: 'error', account, detail: (e as Error).message };
   }
+}
+
+/* ---------- Index status (URL Inspection API), public pages only ---------- */
+
+export interface IndexRow {
+  path: string;
+  /** PASS / NEUTRAL / FAIL / VERDICT_UNSPECIFIED, or "unavailable" if Google wouldn't say. */
+  verdict: string;
+  coverage: string | null;
+  googleCanonical: string | null;
+  userCanonical: string | null;
+  lastCrawl: string | null;
+}
+export interface IndexReport {
+  connected: true;
+  checkedAt: string;
+  rows: IndexRow[];
+}
+
+const INSPECT = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
+export const SITE_ORIGIN = 'https://keyring.site';
+
+/**
+ * Asks Google how it sees each public page. Read-only: it never submits URLs or requests indexing.
+ * Only the fixed list of public pages is inspected, never a group link.
+ */
+export async function indexReport(env: GscEnv, f: Fetch = fetch, paths: string[] = PUBLIC_PATHS): Promise<IndexReport | SearchUnavailable> {
+  const c = await connect(env, f);
+  if (!c.ok) return c.result;
+  const rows = await Promise.all(
+    paths.filter((p) => !p.startsWith('/g/')).map(async (path): Promise<IndexRow> => {
+      try {
+        const res = await f(INSPECT, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${c.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inspectionUrl: SITE_ORIGIN + path, siteUrl: c.site, languageCode: 'en-GB' }),
+        });
+        if (!res.ok) return { path, verdict: 'unavailable', coverage: `Google said ${res.status}`, googleCanonical: null, userCanonical: null, lastCrawl: null };
+        const r = ((await res.json()) as { inspectionResult?: { indexStatusResult?: Record<string, string> } }).inspectionResult?.indexStatusResult ?? {};
+        return { path, verdict: r.verdict ?? 'VERDICT_UNSPECIFIED', coverage: r.coverageState ?? null, googleCanonical: r.googleCanonical ?? null, userCanonical: r.userCanonical ?? null, lastCrawl: r.lastCrawlTime ?? null };
+      } catch {
+        return { path, verdict: 'unavailable', coverage: null, googleCanonical: null, userCanonical: null, lastCrawl: null };
+      }
+    }),
+  );
+  return { connected: true, checkedAt: new Date().toISOString(), rows };
 }

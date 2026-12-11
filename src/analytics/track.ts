@@ -4,7 +4,7 @@
  * address, no referrer (source.ts sends only a fixed name for the kind of site, like "google"). Browsers with Do Not Track or Global Privacy Control
  * switched on send nothing at all.
  */
-import { MAX_BATCH, type EventName } from './events';
+import { DEFS_VERSION, MAX_BATCH, type EventName } from './events';
 
 const queue: EventName[] = [];
 let timer: number | undefined;
@@ -44,7 +44,8 @@ function flush() {
   window.clearTimeout(timer);
   timer = undefined;
   while (queue.length) {
-    const body = JSON.stringify({ e: queue.splice(0, MAX_BATCH) });
+    // v is the version of the event list (the same number for everyone), so the stats page knows when newer events began.
+    const body = JSON.stringify({ e: queue.splice(0, MAX_BATCH), v: DEFS_VERSION });
     try {
       if (!navigator.sendBeacon?.('/api/e', body)) {
         void fetch('/api/e', { method: 'POST', body, keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
