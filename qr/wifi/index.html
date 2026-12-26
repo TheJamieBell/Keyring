@@ -43,6 +43,7 @@
     <nav class="nav" aria-label="Main">
       <a href="/split" style="--c: var(--brass)">Split</a>
       <a href="/qr" style="--c: var(--pink)" aria-current="page">QR codes</a>
+      <a href="/guides">Guides</a>
       <a href="/privacy">Privacy</a>
     </nav>
   </div>
@@ -51,13 +52,14 @@
 <main id="main" tabindex="-1" class="wrap qr">
   <!--QR-INTRO-->
   <div class="qr__intro">
+    <nav class="crumbs" id="qr-crumbs" aria-label="Breadcrumb" style="--c: var(--pink)"><a class="crumbs__tool" href="/qr">QR codes</a> <span aria-hidden="true">/</span> <span aria-current="page">Wi-Fi QR codes</span></nav>
     <h1>Make a Wi-Fi QR code</h1>
     <p class="qr__lede">Guests point their phone camera at the code and join your Wi-Fi, no typing. Made on this device: your network name and password never leave it.</p>
   </div>
   <!--/QR-INTRO-->
 
   <div class="qr__grid">
-    <form class="qr__form" id="qr-form" novalidate>
+    <form class="qr__form qr__in" id="qr-form" novalidate>
       <div class="kinds" role="group" aria-label="What should the code do?">
         <button type="button" class="kind" data-kind="link" aria-pressed="true">Link</button>
         <button type="button" class="kind" data-kind="wifi" aria-pressed="false">Wi-Fi</button>
@@ -74,10 +76,10 @@
       <fieldset class="panel" data-panel="wifi" hidden>
         <legend class="sr-only">Wi-Fi</legend>
         <label class="label" for="wifi-ssid">Network name</label>
-        <input class="input" id="wifi-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Home Wi-Fi">
+        <input class="input" id="wifi-ssid" type="text" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Home Wi-Fi">
         <label class="label" for="wifi-pass">Password</label>
         <div class="pass">
-          <input class="input" id="wifi-pass" type="password" aria-describedby="wifi-hint" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <input class="input" id="wifi-pass" type="password" enterkeyhint="done" aria-describedby="wifi-hint" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button type="button" class="btn btn--sm" id="wifi-show" aria-pressed="false">Show</button>
         </div>
         <label class="label" for="wifi-sec">Security</label>
@@ -106,6 +108,7 @@
         <span class="qr__sticker" aria-hidden="true">Example</span>
       </div>
       <p class="check-line" id="check" role="status"></p>
+      <p class="hint need-pass" id="wifi-need-pass" aria-live="polite"></p>
       <p class="out-empty" id="out-empty">Your code appears here as you type. It’s checked to scan before you can download it.</p>
       <div class="downloads" hidden>
         <button type="button" class="btn btn--primary" id="dl-png" disabled>Download PNG</button>
@@ -113,8 +116,10 @@
         <button type="button" class="btn btn--ghost-link" id="copy-img" disabled>Copy image</button>
       </div>
       <p class="hint downloads-hint">PNG for screens and documents. SVG for print, sharp at any size.</p>
+      <p class="next-step" id="next-step" hidden></p>
+      <p class="sr-only" id="dl-status" aria-live="polite"></p>
     </section>
-    <section class="qr__look" aria-label="Look">
+    <section class="qr__look qr__in" aria-label="Look">
       <fieldset class="look" form="qr-form">
         <legend class="label">Look</legend>
         <div class="swatches" id="swatches" role="group" aria-label="Colours"></div>
@@ -144,7 +149,13 @@
       <li><b>Home:</b> stick one by the router for when friends visit.</li>
     </ul>
     <p>Want a code for a link or text instead? <a href="/qr">Make any QR code</a>.</p>
-    <p>More: <a href="/guides/why-did-my-qr-code-stop-working">Why did my QR code stop working?</a> · <a href="/guides/static-vs-dynamic-qr-codes">Static vs dynamic QR codes</a></p>
+    <nav class="qr__more" aria-labelledby="qr-more-title">
+      <h3 id="qr-more-title">More guides</h3>
+      <ul>
+        <li><a href="/guides/why-did-my-qr-code-stop-working">Why did my QR code stop working?</a></li>
+        <li><a href="/guides/static-vs-dynamic-qr-codes">Static vs dynamic QR codes</a></li>
+      </ul>
+    </nav>
     <h2>Questions</h2>
     <div class="faq" id="qr-faq"><!--QR-FAQ-->
 <details><summary>Does a Wi-Fi QR code work on iPhone and Android?</summary><p>Yes. On iPhone, open the Camera and point it at the code, then tap the Wi-Fi prompt. Most Android phones do the same from the camera or Google Lens.</p></details>
@@ -167,7 +178,7 @@
       <li><a href="/qr">QR codes</a></li>
       <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
       <li><a href="/guides">Guides</a></li>
-      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/privacy">How privacy works</a></li>
       <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>

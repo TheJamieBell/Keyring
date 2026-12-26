@@ -1,4 +1,4 @@
-/* Keyring QR. Builds on the homepage tokens in home.css. */
+/* Keyring QR. Builds on the homepage tokens in home.css (motion tokens included; fallbacks for safety). */
 
 .qr { display: grid; gap: 36px; padding-block: 16px 72px; }
 .qr__intro { display: grid; gap: 12px; max-width: 46rem; }
@@ -73,8 +73,8 @@ select.input { appearance: auto; }
 .qr__out-title { position: absolute; left: 48px; top: 16px; margin: 0; font: 800 1rem/1.4 var(--font-display); letter-spacing: -0.01em; }
 
 .preview-wrap { position: relative; }
-.preview { border: var(--b) solid var(--line); border-radius: var(--r); overflow: hidden; aspect-ratio: 1; max-width: 100%; background: #fff; }
-.preview svg { display: block; width: 100%; height: 100%; }
+.preview { position: relative; border: var(--b) solid var(--line); border-radius: var(--r); overflow: hidden; aspect-ratio: 1; max-width: 100%; background: #fff; }
+.preview svg { position: relative; display: block; width: 100%; height: 100%; }
 .qr__sticker {
   position: absolute; top: -12px; right: -8px; display: none;
   padding: 4px 10px; background: var(--brass); color: var(--on-accent);
@@ -83,9 +83,12 @@ select.input { appearance: auto; }
 }
 .preview-wrap.is-example .qr__sticker { display: block; }
 
-/* First real code fills in row by row. */
+/* First real code fills in row by row, over the example, which fades from half strength to nothing
+   underneath it, so the box is never blank. */
 @keyframes qr-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-.preview.is-revealing svg { animation: qr-reveal 280ms steps(12, end) both; }
+@keyframes qr-ghost { from { opacity: 0.5; } to { opacity: 0; } }
+.preview.is-revealing svg:not(.preview__ghost) { animation: qr-reveal var(--t-surface, 260ms) steps(12, end) both; }
+.preview .preview__ghost { position: absolute; inset: 0; opacity: 0; animation: qr-ghost var(--t-surface, 260ms) var(--ease-out, ease-out) both; }
 
 .check-line { font-weight: 700; color: var(--muted-2); }
 .check-line:empty { display: none; }
@@ -95,6 +98,15 @@ select.input { appearance: auto; }
   padding: 4px 12px; border: 2px solid currentColor; border-radius: 999px;
   font-weight: 800; color: #136b3a; transform: rotate(-1.5deg);
 }
+/* The stamp lands once, when a code first checks out. */
+.check-line.is-new { animation: qr-stamp var(--t-base, 220ms) var(--ease-out, ease-out) both; }
+@keyframes qr-stamp {
+  from { opacity: 0; transform: rotate(-1.5deg) scale(1.3); }
+  to { opacity: 1; transform: rotate(-1.5deg) scale(1); }
+}
+/* A Wi-Fi code waiting for its password. */
+.need-pass { font-weight: 700; color: var(--ink); }
+.need-pass:empty { display: none; }
 .check-line.is-bad {
   display: flex; align-items: flex-start; gap: 8px;
   padding: 8px 12px; border: 2px solid currentColor; border-radius: var(--r-sm);
@@ -109,6 +121,11 @@ select.input { appearance: auto; }
 .qr__out .downloads > .btn { flex: 1 1 auto; padding-inline: 18px; }
 .qr__out .downloads > .btn--primary { flex-basis: 100%; }
 .downloads[hidden] + .downloads-hint { display: none; }
+.downloads .btn { white-space: nowrap; }
+.btn__icon { width: 20px; height: 20px; flex: none; }
+/* After a download: what to do next, in the tool's colour. */
+.next-step { padding: 10px 14px; border-left: 6px solid var(--pink); background: color-mix(in srgb, var(--pink) 16%, var(--card)); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-weight: 700; animation: kr-fade var(--t-base, 220ms) var(--ease-out, ease-out) both; }
+.next-step[hidden] { display: none; }
 .downloads .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
 .btn--ghost-link { --bg: transparent; box-shadow: none; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .btn--ghost-link:hover { box-shadow: none; transform: none; }
@@ -119,10 +136,12 @@ select.input { appearance: auto; }
   display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
   padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: var(--card); color: var(--ink); border-top: 2.5px solid var(--line);
-  animation: qr-bar-in 160ms ease-out;
+  animation: qr-bar-in var(--t-fast, 140ms) var(--ease-out, ease-out);
 }
 .qr-bar[hidden] { display: none; }
+.qr-bar.is-leaving { animation: qr-bar-out var(--t-fast, 140ms) var(--ease-in, ease-in) both; }
 @keyframes qr-bar-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes qr-bar-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
 .qr-bar__thumb { width: 56px; height: 56px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
 .qr-bar__thumb svg { display: block; width: 100%; height: 100%; }
 .qr-bar__status { margin: 0; font-weight: 800; font-size: 0.9375rem; color: var(--muted-2); min-width: 0; }
@@ -140,12 +159,26 @@ body[data-start='wifi']:not(.qr-ready) .kind[data-kind='link'] { background: var
 @media (max-width: 899.98px) { body[data-start='wifi'] .qr__form { min-height: 470px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .preview.is-revealing svg, .qr-bar { animation: none; }
+  .preview.is-revealing svg, .qr-bar, .qr-bar.is-leaving { animation: none; }
+  .preview .preview__ghost { display: none; }
 }
 
 .qr__about { display: grid; gap: 14px; max-width: 46rem; }
 .qr__about h2 { font-size: clamp(1.6rem, 5vw, 2.1rem); margin-top: 10px; }
 .qr__about p { color: var(--muted); }
+
+/* More guides: block links in ruled rows, like "More guides" on guide pages. */
+.qr__more h3 { font-size: 1.125rem; letter-spacing: -0.02em; margin: 4px 0 8px; }
+.qr__more ul { list-style: none; margin: 0; padding: 0; border-top: var(--b) solid var(--line); }
+.qr__more li { border-bottom: 2px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.qr__more a { display: flex; align-items: center; width: 100%; min-height: 52px; padding-block: 8px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.qr__more a::after { content: '→'; margin-left: auto; padding-left: 12px; font-family: var(--font-display); opacity: 0.5; transition: opacity var(--t-fast, 140ms) var(--ease-out, ease-out), transform var(--t-fast, 140ms) var(--ease-out, ease-out); }
+.qr__more a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .qr__more a:hover::after { opacity: 1; transform: translateX(3px); } }
+.qr__more a:focus-visible::after { opacity: 1; }
+
+/* The Wi-Fi page's breadcrumb sits above the heading. */
+.qr__intro .crumbs { margin-bottom: -6px; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .hint.is-error, :root:not([data-theme='light']) .warn, :root:not([data-theme='light']) .check-line.is-bad { color: #ffa98d; border-color: #ffa98d; }
