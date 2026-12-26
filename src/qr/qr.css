@@ -56,17 +56,92 @@ select.input { appearance: auto; }
 .colour input { width: 44px; height: 44px; padding: 0; border: var(--b) solid var(--line); border-radius: 10px; background: none; cursor: pointer; }
 .warn { padding: 10px 14px; border: 2px dashed #a63a1c; border-radius: var(--r-sm); color: #a63a1c; font-weight: 700; font-size: 0.9375rem; }
 
-.qr__out { display: grid; gap: 14px; min-width: 0; }
+/* The preview is a pink tag: punched eyelet, tool-colour edge, no offset shadow (you don't press it). */
+.qr__out {
+  position: relative; display: grid; gap: 14px; min-width: 0;
+  padding: 52px 20px 20px 20px;
+  background: var(--card); color: var(--ink);
+  border: 3px solid var(--pink); border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.qr__out::before {
+  content: ''; position: absolute; left: 18px; top: 18px;
+  width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+  background: var(--paper); border: 3px solid var(--line);
+  box-shadow: 0 0 0 3px var(--pink), inset 2px 2px 0 color-mix(in srgb, var(--line) 28%, transparent);
+}
+.qr__out-title { position: absolute; left: 48px; top: 16px; margin: 0; font: 800 1rem/1.4 var(--font-display); letter-spacing: -0.01em; }
+
+.preview-wrap { position: relative; }
 .preview { border: var(--b) solid var(--line); border-radius: var(--r); overflow: hidden; aspect-ratio: 1; max-width: 100%; background: #fff; }
 .preview svg { display: block; width: 100%; height: 100%; }
-.preview.is-example { opacity: 0.25; filter: grayscale(1); }
-.check-line { font-weight: 700; min-height: 1.5em; color: var(--muted-2); }
-.check-line.is-ok { color: #136b3a; }
-.check-line.is-bad { color: #a63a1c; }
+.qr__sticker {
+  position: absolute; top: -12px; right: -8px; display: none;
+  padding: 4px 10px; background: var(--brass); color: var(--on-accent);
+  border: var(--b) solid var(--on-accent); border-radius: 10px;
+  font: 800 0.875rem/1.3 var(--font-display); transform: rotate(-4deg);
+}
+.preview-wrap.is-example .qr__sticker { display: block; }
+
+/* First real code fills in row by row. */
+@keyframes qr-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.preview.is-revealing svg { animation: qr-reveal 280ms steps(12, end) both; }
+
+.check-line { font-weight: 700; color: var(--muted-2); }
+.check-line:empty { display: none; }
+.check-line__icon { flex: none; }
+.check-line.is-ok {
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start;
+  padding: 4px 12px; border: 2px solid currentColor; border-radius: 999px;
+  font-weight: 800; color: #136b3a; transform: rotate(-1.5deg);
+}
+.check-line.is-bad {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 12px; border: 2px solid currentColor; border-radius: var(--r-sm);
+  color: #a63a1c;
+}
+.check-line.is-bad .check-line__icon { margin-top: 3px; }
+.out-empty { color: var(--muted); font-weight: 600; }
+.out-empty[hidden], .downloads[hidden] { display: none; }
 .downloads { display: flex; flex-wrap: wrap; gap: 12px; }
+.qr__out .btn--primary { --bg: var(--pink); --fg: var(--on-accent); }
+/* The main download takes the full row; SVG and copy share the next one. */
+.qr__out .downloads > .btn { flex: 1 1 auto; padding-inline: 18px; }
+.qr__out .downloads > .btn--primary { flex-basis: 100%; }
+.downloads[hidden] + .downloads-hint { display: none; }
 .downloads .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
 .btn--ghost-link { --bg: transparent; box-shadow: none; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .btn--ghost-link:hover { box-shadow: none; transform: none; }
+
+/* Phone: a download bar once the code has scrolled away. */
+.qr-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--card); color: var(--ink); border-top: 2.5px solid var(--line);
+  animation: qr-bar-in 160ms ease-out;
+}
+.qr-bar[hidden] { display: none; }
+@keyframes qr-bar-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.qr-bar__thumb { width: 56px; height: 56px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.qr-bar__thumb svg { display: block; width: 100%; height: 100%; }
+.qr-bar__status { margin: 0; font-weight: 800; font-size: 0.9375rem; color: var(--muted-2); min-width: 0; }
+.qr-bar__status.is-ok { color: #136b3a; }
+.qr-bar__status.is-bad { color: #a63a1c; }
+.qr-bar .btn--primary { --bg: var(--pink); --fg: var(--on-accent); min-height: 44px; }
+body.has-qr-bar .qr { padding-bottom: calc(72px + 84px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .qr-bar { display: none !important; } }
+
+/* /qr/wifi opens on Wi-Fi: show that panel before the script runs, so nothing jumps. */
+body[data-start='wifi']:not(.qr-ready) [data-panel='link'] { display: none !important; }
+body[data-start='wifi']:not(.qr-ready) [data-panel='wifi'][hidden] { display: grid !important; }
+body[data-start='wifi']:not(.qr-ready) .kind[data-kind='wifi'] { background: var(--ink); color: var(--paper); }
+body[data-start='wifi']:not(.qr-ready) .kind[data-kind='link'] { background: var(--card); color: var(--ink); }
+@media (max-width: 899.98px) { body[data-start='wifi'] .qr__form { min-height: 470px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .preview.is-revealing svg, .qr-bar { animation: none; }
+}
 
 .qr__about { display: grid; gap: 14px; max-width: 46rem; }
 .qr__about h2 { font-size: clamp(1.6rem, 5vw, 2.1rem); margin-top: 10px; }
@@ -74,8 +149,10 @@ select.input { appearance: auto; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .hint.is-error, :root:not([data-theme='light']) .warn, :root:not([data-theme='light']) .check-line.is-bad { color: #ffa98d; border-color: #ffa98d; }
-  :root:not([data-theme='light']) .check-line.is-ok { color: #6fe3a1; }
+  :root:not([data-theme='light']) .check-line.is-ok, :root:not([data-theme='light']) .qr-bar__status.is-ok { color: #6fe3a1; }
+  :root:not([data-theme='light']) .qr-bar__status.is-bad { color: #ffa98d; }
   :root:not([data-theme='light']) .check input { accent-color: #faf4e6; }
 }
 :root[data-theme='dark'] .hint.is-error, :root[data-theme='dark'] .warn, :root[data-theme='dark'] .check-line.is-bad { color: #ffa98d; border-color: #ffa98d; }
-:root[data-theme='dark'] .check-line.is-ok { color: #6fe3a1; }
+:root[data-theme='dark'] .check-line.is-ok, :root[data-theme='dark'] .qr-bar__status.is-ok { color: #6fe3a1; }
+:root[data-theme='dark'] .qr-bar__status.is-bad { color: #ffa98d; }
