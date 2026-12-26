@@ -1,6 +1,6 @@
 # Keyring
 
-> Keyring (https://keyring.site) is a growing set of free, privacy-first everyday tools that work without sign-ups, emails or accounts. Promise: no sign-up, nothing we can read, nothing left behind.
+> Keyring (https://keyring.site) is a growing set of free, privacy-first everyday tools that work without sign-ups, emails or accounts. Promise: no sign-up, no accounts, no ads, no cookies. Split groups are end-to-end encrypted; QR codes are made on the device.
 
 ## Keyring Split (live)
 
@@ -19,13 +19,25 @@ Keyring Split (https://keyring.site/split) is a free group expense splitter for 
 
 Keyring QR (https://keyring.site/qr) makes free QR codes for links, Wi-Fi and text.
 
-- Static codes: the link goes straight into the code, so it never expires and can't be switched off. No redirect, no scan tracking.
+- Static codes: the link goes straight into the code, so it never expires and can't be switched off. No redirect, and scans never touch Keyring.
 - Made entirely in the browser; what people type (including Wi-Fi passwords) never leaves their device.
 - Colours and square styles, with a built-in check that the code scans before download. PNG and SVG downloads.
 - Trade-offs: the destination can't be changed after printing, and there are no scan counts.
 - Wi-Fi QR codes (guests join without typing the password): https://keyring.site/qr/wifi
 
+## How privacy works
+
+- Split groups are encrypted in the browser with AES-GCM before they're saved. The key is in the link's # fragment, which browsers never send to the server, so the server only ever holds ciphertext.
+- Each save is padded to the nearest 1 KiB, so its exact size doesn't give anything away.
+- Groups are deleted after 30 days untouched, or straight away when the person who started the group ends it.
+- QR codes are made in the browser. What people type is never sent anywhere.
+- Usage is counted only as anonymous daily totals of named actions, with nothing attached about the person, group or device. Cloudflare Web Analytics (cookie-less) counts visits to the homepage, the guides and the 404 page only.
+- Open source under AGPL-3.0: https://github.com/TheJamieBell/Keyring
+- Full detail, and how to check it yourself: https://keyring.site/privacy
+
 ## Guides
+
+Guides index: https://keyring.site/guides
 
 - [How to split holiday costs with friends](https://keyring.site/guides/split-holiday-costs)
 - [How to split bills with housemates](https://keyring.site/guides/split-bills-with-housemates)

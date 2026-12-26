@@ -44,12 +44,12 @@ Codes are made in your browser with [`qrcode-generator`](https://www.npmjs.com/p
 ## Check it yourself
 
 1. **Split, in your browser's developer tools (Network tab):** open a group, add a cost, and look at the requests to `/api/blob/...`. You'll see `ciphertext` that's meaningless without the key, and the URL never includes the part after `#`.
-2. **QR, offline:** open [keyring.site/qr](https://keyring.site/qr), turn on airplane mode, and make a code. It still works, because nothing is sent.
+2. **QR, offline:** open [keyring.site/qr](https://keyring.site/qr) and make any code. Then turn on airplane mode and make another, with a Wi-Fi password if you like. It still works and still downloads, because nothing is sent.
 3. **Read the code:** the files linked above, and the tests that pin the behaviour (`npm test`).
 
 ## What we count
 
-Plain daily totals of what happens, like "12 costs added" or "a PNG was downloaded", with no group, person, device, page address or IP attached ([`src/analytics/events.ts`](src/analytics/events.ts) is the complete list; the server rejects anything else). Arrivals from other sites are counted by kind of site only ("google", "reddit", from a fixed list in [`src/analytics/source.ts`](src/analytics/source.ts)), never the address. Browsers sending Do Not Track or Global Privacy Control send nothing. Cloudflare Web Analytics (cookie-less) runs on the homepage and guides only, never on Split or QR pages.
+Plain daily totals of what happens, like "12 costs added" or "a PNG was downloaded", with no group, person, device, page address or IP attached ([`src/analytics/events.ts`](src/analytics/events.ts) is the complete list; the server rejects anything else). Arrivals from other sites are counted by kind of site only ("google", "reddit", from a fixed list in [`src/analytics/source.ts`](src/analytics/source.ts)), never the address. Browsers sending Do Not Track or Global Privacy Control send nothing. Cloudflare Web Analytics (cookie-less) runs on the homepage, the guides and the 404 page only, never on Split or QR pages.
 
 ## Running it locally
 
@@ -72,7 +72,7 @@ For editing with hot reload, run `npm run worker:dev` and `npm run dev` in two t
 | `src/qr/` | Keyring QR |
 | `src/home/`, `index.html` | Homepage and guides |
 | `worker/` | The Cloudflare Worker: encrypted storage API, anonymous counts, static site |
-| `scripts/` | Builds the guide pages and sitemap from `scripts/guides.json` |
+| `scripts/` | Builds the guide pages, the guides hub, the sitemap and `llms.txt` from `scripts/guides.json` |
 
 ## Security
 
