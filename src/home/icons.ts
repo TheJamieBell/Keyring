@@ -29,6 +29,16 @@ export const ICONS: Record<string, string> = {
   lock: wrap('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/>'),
   // Footprints fading out: nothing left behind
   trace: wrap('<path d="M7 4.5c1.7 0 2.5 1.6 2.5 3.5S8.6 12 7 12 4.5 10 4.5 8 5.3 4.5 7 4.5zM5 14.5h4"/><path d="M17 9.5c1.7 0 2.5 1.6 2.5 3.5S18.6 17 17 17s-2.5-2-2.5-4 .8-3.5 2.5-3.5z" stroke-dasharray="2 2.6"/><path d="M15 19.5h4" stroke-dasharray="2 2.6"/>'),
+  // A phone outline: made on your device
+  device: wrap('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18h3"/>'),
+  // Angle brackets with a slash: open source
+  code: wrap('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>'),
+  // A clock face: deletes after 30 days
+  clock: wrap('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  // A tick
+  check: wrap('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  // A loop: never expires
+  infinity: wrap('<path d="M12 12c-2-2.6-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.4 5.5-4zm0 0c2 2.6 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.4-5.5 4z"/>'),
   arrow: wrap('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   search: wrap('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
   plus: wrap('<path d="M12 5v14M5 12h14"/>'),
