@@ -181,11 +181,13 @@ main[tabindex="-1"]:focus { outline: none; }
 /* Hero drawing: a split ring with the mascot key and two blank tags. Desktop only. */
 .hero-art { display: none; }
 @media (min-width: 900px) {
-  .intro { grid-template-columns: minmax(0, 1fr) 260px; gap: 18px 48px; padding-block: 40px 52px; }
-  .hero-art { display: block; width: 260px; height: 300px; overflow: visible; }
+  .intro { grid-template-columns: minmax(0, 1fr) 240px; gap: 18px 40px; padding-block: 40px 52px; }
+  .hero-art { display: block; width: 240px; height: 277px; overflow: visible; }
   .hero-art__swing { transform-box: view-box; transform-origin: 130px 40px; animation: hero-swing 900ms var(--spring) 120ms both; }
   .hero-art__eyes { transform-box: fill-box; transform-origin: center; animation: hero-blink 180ms ease-in-out 2.4s 1; }
 }
+/* Wide screens: keep the three proofs on one line. */
+@media (min-width: 1200px) { .proof { gap: 6px 20px; } }
 @keyframes hero-swing {
   0% { transform: rotate(7deg); }
   55% { transform: rotate(-3deg); }
