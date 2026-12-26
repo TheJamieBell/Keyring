@@ -77,7 +77,7 @@ if (list) {
     want.type = 'button';
     want.className = 'want';
     want.setAttribute('aria-pressed', 'false');
-    want.setAttribute('aria-label', `I want ${t.name}`);
+    want.setAttribute('aria-label', `I want this: ${t.name}`);
     want.textContent = 'I want this';
     want.addEventListener('click', () => {
       if (want.getAttribute('aria-pressed') === 'true') return;
