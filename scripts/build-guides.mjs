@@ -50,14 +50,21 @@ const TOOL = {
 };
 const TOOL_ORDER = ['split', 'qr'];
 
+/**
+ * The name on the Split tag's example sticker. The homepage uses Priya; if a guide already has a
+ * Priya in its worked example, the guide tags use a name no guide uses, so the sticker never looks
+ * like it belongs to that example.
+ */
+const guidesText = JSON.stringify(guides);
+const usesName = (n) => new RegExp(`\\b${n}\\b`).test(guidesText);
+const DEMO_NAME = !usesName('Priya') ? 'Priya' : (['Alex', 'Dee', 'Cal', 'Max'].find((n) => !usesName(n)) ?? 'Priya');
+
 /** The pictures on the tool tags: the same examples as the homepage tags (index.html). */
 const DEMO = {
   split: `<div class="demo-balance">
-            <span class="demo-balance__group">Weekend away</span>
-            <span class="demo-balance__label">You’re owed</span>
-            <span class="demo-balance__sum">£90.00</span>
-            <span class="demo-balance__row"><span>Sam pays you</span><b>£45.00</b></span>
-            <span class="demo-balance__row"><span>Priya pays you</span><b>£45.00</b></span>
+            <span class="demo-balance__group">Example</span>
+            <span class="demo-balance__label">${DEMO_NAME} pays you</span>
+            <span class="demo-balance__sum">£45.00</span>
           </div>`,
   // A real QR code: it scans to keyring.site/qr. Copied from index.html; hidden from screen
   // readers here because the whole tag is one link with its own words.
@@ -75,7 +82,10 @@ const ICONS = `<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">`;
 
-/** Shared site header: the tools are the navigation. `current` is 'split', 'qr' or null. */
+/**
+ * Shared site header: the tools, the guides and privacy. `current` is 'qr', 'guides' or null, and
+ * marks the one honest current page (Split is never current on these pages: it has its own).
+ */
 const siteHeader = (current) => `<a class="skip" href="#main">Skip to content</a>
 <!-- Shared site header: the tools are the navigation (one copy of this markup in every page). -->
 <header class="site-header">
@@ -91,8 +101,9 @@ const siteHeader = (current) => `<a class="skip" href="#main">Skip to content</a
       Keyring
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="/split" style="--c: var(--brass)"${current === 'split' ? ' aria-current="page"' : ''}>Split</a>
+      <a href="/split" style="--c: var(--brass)">Split</a>
       <a href="/qr" style="--c: var(--pink)"${current === 'qr' ? ' aria-current="page"' : ''}>QR codes</a>
+      <a href="/guides"${current === 'guides' ? ' aria-current="page"' : ''}>Guides</a>
       <a href="/privacy">Privacy</a>
     </nav>
   </div>
@@ -107,7 +118,7 @@ const SITE_FOOTER = `<!-- Shared site footer -->
       <li><a href="/qr">QR codes</a></li>
       <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
       <li><a href="/guides">Guides</a></li>
-      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/privacy">How privacy works</a></li>
       <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>
@@ -169,10 +180,10 @@ ${BEACON}
 <script type="module" src="/src/home/guide.ts"></script>
 </head>
 <body data-guide="${esc(g.slug)}">
-${siteHeader(tool)}
+${siteHeader('guides')}
 <main id="main" tabindex="-1" class="wrap guide" style="--c: var(--${TOOL[tool].colour})">
   <article>
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Keyring</a> <span aria-hidden="true">/</span> <a href="/guides">Guides</a></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a class="crumbs__tool" href="/guides">Guides</a></nav>
     <h1>${esc(g.title)}</h1>
     <p class="guide__intro">${esc(g.intro)}</p>
     <div class="guide__start"><a class="btn btn--primary" href="${t.ctaHref}" data-cta="${tool}">${esc(t.ctaLabel)}</a><span class="guide__note">${esc(t.ctaNote)}</span></div>
@@ -272,7 +283,7 @@ ${BEACON}
 <script type="module" src="/src/home/guide.ts"></script>
 </head>
 <body data-page="guides">
-${siteHeader(null)}
+${siteHeader('guides')}
 <main id="main" tabindex="-1" class="wrap hub">
   <header class="hub__head">
     <h1>Guides</h1>
@@ -381,7 +392,7 @@ const exCosts = ex.costs.map((c) => `${c.paidBy} paid ${pounds(c.amount)} for ${
 const exShares = `Each person's share: ${names(ex.people.map((n) => `${n} ${pounds(ex.shares[n])}`))}.`;
 const exTransfers = ex.transfers.map((t) => `${t.from} pays ${t.to} ${pounds(t.amount)}.`);
 const staticSplit = `<!--SPLIT-STATIC--><main class="page prerender" id="prerender">
-<header class="topbar"><a class="wordmark" href="/"><span class="mascot">${MASCOT_HELLO}</span>Keyring</a><nav class="topnav" aria-label="Main"><a href="/split" aria-current="page" style="--c: var(--sun)">Split</a><a href="/qr" style="--c: var(--bubblegum)">QR codes</a><a href="/privacy">Privacy</a></nav></header>
+<header class="topbar"><a class="wordmark" href="/"><span class="mascot">${MASCOT_HELLO}</span>Keyring</a><nav class="topnav" aria-label="Main"><a href="/split" aria-current="page" style="--c: var(--sun)">Split</a><a href="/qr" style="--c: var(--bubblegum)">QR codes</a><a href="/guides">Guides</a><a href="/privacy">Privacy</a></nav></header>
 <div class="stack create"><h1>${esc(about.title)}</h1>
 <p class="lede">${esc(about.lede)}</p></div>
 <section class="about stack" aria-labelledby="about-title">
@@ -411,7 +422,7 @@ ${faq.map(({ q, a }) => `<details class="fold"><summary><span>${esc(q)}</span></
 ${guides.filter((g) => toolOf(g) === 'split').map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join('\n')}
 </ul>
 </section>
-<footer class="foot"><a class="foot__logo" href="/"><span class="mascot">${MASCOT_HELLO}</span>Keyring</a><div class="foot__links"><a href="/split">Split</a><a href="/qr">QR codes</a><a href="/guides">Guides</a><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></div><p class="foot__note">No accounts, no ads, no cookies. We count anonymous totals only.</p><p class="foot__note">© 2026 Keyring</p></footer>
+<footer class="foot"><a class="foot__logo" href="/"><span class="mascot">${MASCOT_HELLO}</span>Keyring</a><div class="foot__links"><a href="/split">Split</a><a href="/qr">QR codes</a><a href="/qr/wifi">Wi-Fi QR codes</a><a href="/guides">Guides</a><a href="/privacy">How privacy works</a><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></div><p class="foot__note">No accounts, no ads, no cookies. We count anonymous totals only.</p><p class="foot__note">© 2026 Keyring</p></footer>
 </main><!--/SPLIT-STATIC-->`;
 split = /<!--SPLIT-STATIC-->[\s\S]*?<!--\/SPLIT-STATIC-->/.test(split)
   ? split.replace(/<!--SPLIT-STATIC-->[\s\S]*?<!--\/SPLIT-STATIC-->/, () => staticSplit)
@@ -471,6 +482,7 @@ const edits = [
   [/<!--FAQ-LD-->[\s\S]*?<!--\/FAQ-LD-->/, `<!--FAQ-LD--><script type="application/ld+json">${json(faqLd(wifiFaq))}</script><!--/FAQ-LD-->`, 'the FAQ-LD markers'],
   [/<!--QR-INTRO-->[\s\S]*?<!--\/QR-INTRO-->/, `<!--QR-INTRO-->
   <div class="qr__intro">
+    <nav class="crumbs" id="qr-crumbs" aria-label="Breadcrumb" style="--c: var(--pink)"><a class="crumbs__tool" href="/qr">QR codes</a> <span aria-hidden="true">/</span> <span aria-current="page">Wi-Fi QR codes</span></nav>
     <h1>Make a Wi-Fi QR code</h1>
     <p class="qr__lede">Guests point their phone camera at the code and join your Wi-Fi, no typing. Made on this device: your network name and password never leave it.</p>
   </div>
@@ -485,7 +497,13 @@ const edits = [
       <li><b>Home:</b> stick one by the router for when friends visit.</li>
     </ul>
     <p>Want a code for a link or text instead? <a href="/qr">Make any QR code</a>.</p>
-    <p>More: <a href="/guides/why-did-my-qr-code-stop-working">Why did my QR code stop working?</a> · <a href="/guides/static-vs-dynamic-qr-codes">Static vs dynamic QR codes</a></p>
+    <nav class="qr__more" aria-labelledby="qr-more-title">
+      <h3 id="qr-more-title">More guides</h3>
+      <ul>
+        <li><a href="/guides/why-did-my-qr-code-stop-working">Why did my QR code stop working?</a></li>
+        <li><a href="/guides/static-vs-dynamic-qr-codes">Static vs dynamic QR codes</a></li>
+      </ul>
+    </nav>
     <h2>Questions</h2>
     <div class="faq" id="qr-faq"><!--QR-FAQ-->
 ${details(wifiFaq)}

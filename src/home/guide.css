@@ -9,10 +9,7 @@
 .page-solo { min-height: 100dvh; display: flex; flex-direction: column; }
 .page-solo main { flex: 1; }
 
-/* ---------- Breadcrumbs ---------- */
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-bottom: -10px; font-size: 0.9375rem; color: var(--muted); }
-.crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.crumbs a:hover { color: var(--ink); }
+/* Breadcrumbs live in home.css (the QR Wi-Fi page uses them too). */
 
 /* ==========================================================================
    Guide pages
@@ -96,7 +93,7 @@
 .hub__item::after {
   content: '→'; grid-column: 2; grid-row: 1 / span 2; justify-self: end;
   font: 800 1.5rem/1 var(--font-display); opacity: 0; transform: translateX(-6px);
-  transition: opacity 120ms ease-out, transform 160ms var(--spring);
+  transition: opacity var(--t-fast, 140ms) var(--ease-out, ease-out), transform var(--t-fast, 140ms) var(--ease-out, ease-out);
 }
 .hub__item:hover::after, .hub__item:focus-visible::after { opacity: 1; transform: none; }
 .hub__item:hover .hub__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -146,5 +143,5 @@
 /* ---------- Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .lost__swing { animation: none; }
-  .hub__item::after { transition: none; }
+  .hub__item::after { transition: none; transform: none; }
 }

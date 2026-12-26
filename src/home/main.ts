@@ -1,7 +1,8 @@
 /**
  * Keyring homepage. The live tools are static HTML (so they show before JavaScript and to crawlers);
- * this script adds the "Coming next" votes from the registry and the anonymous counts.
- * No storage, no network requests except the allowlisted counts.
+ * this script adds the "Coming next" votes from the registry, a link back to this device's saved
+ * Split groups (a count only, read from this browser), and the anonymous counts.
+ * Writes no storage; no network requests except the allowlisted counts.
  */
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
@@ -11,6 +12,9 @@ import { ICONS } from './icons';
 import { track } from '../analytics/track';
 import { trackArrival, trackToolLinks } from '../analytics/source';
 import type { EventName } from '../analytics/events';
+import { savedGroups } from '../device';
+import { deviceGroupsLabel } from './device-groups';
+import { smoothScrollAfterLoad } from './ready';
 
 /* ---------- Links ---------- */
 document.querySelectorAll<HTMLAnchorElement>('[data-suggest]').forEach((a) => {
@@ -25,6 +29,27 @@ document.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) =>
 track('home_view');
 trackArrival();
 trackToolLinks('home');
+
+// In-page links glide only after load and the first tap or key press, so the first jump to a #fragment is instant.
+smoothScrollAfterLoad();
+
+/* ---------- Your groups on this device ----------
+   A way back for returning people. Only a count goes on the page: no names, balances or keys, and
+   nothing is counted. Read-only; any storage error simply means no link. */
+try {
+  const label = deviceGroupsLabel(savedGroups().length);
+  const tag = document.querySelector<HTMLAnchorElement>('#split-slot > a.tag');
+  if (label && tag) {
+    const a = document.createElement('a');
+    a.className = 'device-groups';
+    a.href = '/split';
+    a.textContent = label;
+    a.insertAdjacentHTML('beforeend', ICONS.arrow ?? '');
+    tag.after(a);
+  }
+} catch {
+  /* Storage blocked or unreadable: show nothing. */
+}
 
 /* ---------- Coming next: an uncut tag, the name, what it replaces, and a vote ---------- */
 // Icons come only from the static ICONS map (fixed markup, never data); all text goes in with textContent.

@@ -3,3 +3,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
 import './home.css';
 import './guide.css';
+import { smoothScrollAfterLoad } from './ready';
+
+// In-page links glide only after load and the first tap or key press, so the first jump to a #fragment is instant.
+smoothScrollAfterLoad();

@@ -53,6 +53,7 @@
     <nav class="nav" aria-label="Main">
       <a href="/split" style="--c: var(--brass)">Split</a>
       <a href="/qr" style="--c: var(--pink)">QR codes</a>
+      <a href="/guides">Guides</a>
       <a href="/privacy">Privacy</a>
     </nav>
   </div>
@@ -86,25 +87,26 @@
   <!-- ======================= Live tools: each one is a tag on the ring ======================= -->
   <section class="wrap" id="tools" aria-label="Tools">
     <div class="tags">
-      <a class="tag" href="/split" style="--c: var(--brass)" data-static-tool="split" data-open="split">
-        <div class="tag__copy">
-          <h2 class="tag__name">Split</h2>
-          <p>Share costs on a trip or in a shared house. Post one link in the group chat, everyone taps their name, and Split works out who pays who, to the penny.</p>
-          <p class="tag__facts"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></svg>End-to-end encrypted</span><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Deletes after 30 days untouched</span></p>
-          <p class="tag__uses"><b>Good for</b> holidays, house bills, stag and hen dos</p>
-          <span class="btn btn--primary">Start a free group</span>
-          <span class="tag__note">About a minute. No app.</span>
-        </div>
-        <div class="tag__demo" aria-hidden="true">
-          <div class="demo-balance">
-            <span class="demo-balance__group">Weekend away</span>
-            <span class="demo-balance__label">You're owed</span>
-            <span class="demo-balance__sum">£90.00</span>
-            <span class="demo-balance__row"><span>Sam pays you</span><b>£45.00</b></span>
-            <span class="demo-balance__row"><span>Priya pays you</span><b>£45.00</b></span>
+      <!-- The Split slot: the tag, then (only if this device has saved groups) a link back to them, added by main.ts. -->
+      <div class="tag-slot" id="split-slot">
+        <a class="tag" href="/split" style="--c: var(--brass)" data-static-tool="split" data-open="split">
+          <div class="tag__copy">
+            <h2 class="tag__name">Split</h2>
+            <p>Share costs on a trip or in a shared house. Post one link in the group chat, everyone taps their name, and Split works out who pays who, to the penny.</p>
+            <p class="tag__facts"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></svg>End-to-end encrypted</span><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Deletes after 30 days untouched</span></p>
+            <p class="tag__uses"><b>Good for</b> holidays, house bills, stag and hen dos</p>
+            <span class="btn btn--primary">Start a free group</span>
+            <span class="tag__note">About a minute. No app.</span>
           </div>
-        </div>
-      </a>
+          <div class="tag__demo" aria-hidden="true">
+            <div class="demo-balance">
+              <span class="demo-balance__group">Example</span>
+              <span class="demo-balance__label">Priya pays you</span>
+              <span class="demo-balance__sum">£45.00</span>
+            </div>
+          </div>
+        </a>
+      </div>
       <a class="tag" href="/qr" style="--c: var(--pink)" data-static-tool="qr" data-open="qr">
         <div class="tag__copy">
           <h2 class="tag__name">QR codes</h2>
@@ -249,7 +251,7 @@
       <li><a href="/qr">QR codes</a></li>
       <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
       <li><a href="/guides">Guides</a></li>
-      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/privacy">How privacy works</a></li>
       <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>
     </ul>

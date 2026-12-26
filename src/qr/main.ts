@@ -26,6 +26,8 @@ import {
   type Look,
   type Security,
 } from './core';
+import { KIND_PAGE, kindFromAddress } from './pages';
+import { smoothScrollAfterLoad } from '../home/ready';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -37,14 +39,14 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICON_CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 const ICON_WARN = ['M12 3.5L21.5 20h-19z', 'M12 10v4.5', 'M12 17.2v.3'];
 
-function icon(paths: string[]): SVGSVGElement {
+function icon(paths: string[], className = 'check-line__icon'): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', '18');
   svg.setAttribute('height', '18');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  svg.classList.add('check-line__icon');
+  svg.classList.add(className);
   for (const d of paths) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
@@ -58,10 +60,18 @@ function icon(paths: string[]): SVGSVGElement {
   return svg;
 }
 
+/** Whether the "Checked: it scans" stamp is already showing for this code (so it only stamps in once). */
+let stampShown = false;
+
 /** Put the scan-check result in the status line, and mirror it in words in the phone download bar. */
 function setCheck(state: 'none' | 'checking' | 'ok' | 'bad', text = '') {
   const check = $('check');
-  check.className = `check-line${state === 'ok' ? ' is-ok' : state === 'bad' ? ' is-bad' : ''}`;
+  // The stamp lands once when a code first checks out, not again on every re-check while typing.
+  const fresh = state === 'ok' && !stampShown;
+  if (state === 'ok') stampShown = true;
+  else if (state !== 'checking') stampShown = false;
+  const enter = fresh ? (reducedMotion() ? ' rm-fade' : ' is-new') : '';
+  check.className = `check-line${state === 'ok' ? ` is-ok${enter}` : state === 'bad' ? ' is-bad' : ''}`;
   if (state === 'ok') {
     const span = document.createElement('span');
     span.textContent = 'Checked: it scans';
@@ -107,6 +117,9 @@ trackToolLinks('page');
 
 /* ---------- What goes in the code ---------- */
 
+/** Shown under the preview while a Wi-Fi code is waiting for its password. Never echoes what was typed. */
+const NEED_PASS = 'Add the password to make your code, or choose None if the network is open.';
+
 function payload(): { text: string | null; hint?: string; error?: string } {
   if (kind === 'link') {
     const raw = $<HTMLInputElement>('qr-link').value;
@@ -120,7 +133,7 @@ function payload(): { text: string | null; hint?: string; error?: string } {
     const sec = $<HTMLSelectElement>('wifi-sec').value as Security;
     const pass = $<HTMLInputElement>('wifi-pass').value;
     if (!ssid) return { text: null };
-    if (sec !== 'nopass' && !pass) return { text: null, error: 'Add the Wi-Fi password, or pick "None" if the network is open.' };
+    if (sec !== 'nopass' && !pass) return { text: null, error: NEED_PASS };
     return { text: wifiPayload(ssid, pass, sec, $<HTMLInputElement>('wifi-hidden').checked) };
   }
   const text = $<HTMLTextAreaElement>('qr-text').value;
@@ -196,6 +209,7 @@ function setDownloads(on: boolean) {
   document.querySelector<HTMLElement>('.qr__out .downloads')!.hidden = !on;
   $('out-empty').hidden = on;
   updateBar();
+  updateNextStep();
 }
 
 /** The first real code fills in row by row. Only on that first appearance, never on every keystroke. */
@@ -206,33 +220,79 @@ function reveal(preview: HTMLElement) {
   preview.classList.remove('is-revealing');
   void preview.offsetWidth; // restart the animation
   preview.classList.add('is-revealing');
-  revealTimer = window.setTimeout(() => preview.classList.remove('is-revealing'), 320);
+  revealTimer = window.setTimeout(() => {
+    preview.classList.remove('is-revealing');
+    preview.querySelector('.preview__ghost')?.remove();
+  }, 320);
 }
 
 /* ---------- Phone download bar ---------- */
 
 const wide = window.matchMedia('(min-width: 900px)');
+/** Whether at least half of the preview is on screen. */
 let outVisible = true;
+/** Whether a field in the form or the look settings has focus (the keyboard is probably up). */
+let fieldFocused = false;
+let barLeaveTimer: number | undefined;
+const FIELD = 'input, select, textarea';
+const keyboardUp = () => !!window.visualViewport && window.visualViewport.height < window.innerHeight * 0.75;
 
+/** The phone bar shows only when there's a real code, the preview has scrolled away and nobody is typing. */
 function updateBar() {
   const bar = $('qr-bar');
-  const show = !!current && !wide.matches && !outVisible;
-  if (bar.hidden === !show) return;
-  bar.hidden = !show;
-  document.body.classList.toggle('has-qr-bar', show);
+  const show = !!current && !wide.matches && !outVisible && !fieldFocused && !keyboardUp();
+  // Room for the bar at the end of the page whenever it could show, so the page doesn't jump as it comes and goes.
+  document.body.classList.toggle('has-qr-bar', !!current && !wide.matches);
+  if (show) {
+    window.clearTimeout(barLeaveTimer);
+    bar.classList.remove('is-leaving');
+    bar.hidden = false;
+    return;
+  }
+  if (bar.hidden || bar.classList.contains('is-leaving')) return;
+  if (reducedMotion()) {
+    bar.hidden = true;
+    return;
+  }
+  // Slide out, then hide. The timer is a fallback in case animationend never fires.
+  const done = () => {
+    window.clearTimeout(barLeaveTimer);
+    bar.removeEventListener('animationend', done);
+    if (!bar.classList.contains('is-leaving')) return;
+    bar.classList.remove('is-leaving');
+    bar.hidden = true;
+  };
+  bar.classList.add('is-leaving');
+  bar.addEventListener('animationend', done);
+  barLeaveTimer = window.setTimeout(done, 200);
 }
 
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(
     ([entry]) => {
-      outVisible = !!entry && entry.intersectionRatio >= 0.3;
+      outVisible = !!entry && entry.intersectionRatio >= 0.5;
       updateBar();
     },
-    { threshold: [0, 0.3, 0.6, 1] },
-  ).observe(document.querySelector('.qr__out')!);
+    { threshold: [0, 0.25, 0.5, 0.75, 1] },
+  ).observe($('preview'));
 }
 wide.addEventListener('change', updateBar);
-$('qr-bar-dl').addEventListener('click', () => $('dl-png').click());
+window.visualViewport?.addEventListener('resize', updateBar);
+document.querySelectorAll<HTMLElement>('.qr__in').forEach((area) => {
+  area.addEventListener('focusin', (e) => {
+    if (!(e.target as Element).matches?.(FIELD)) return;
+    fieldFocused = true;
+    updateBar();
+  });
+  area.addEventListener('focusout', () => {
+    // Moving between fields shouldn't flash the bar: look again once focus has settled.
+    window.setTimeout(() => {
+      const el = document.activeElement;
+      fieldFocused = !!el && !!el.closest('.qr__in') && el.matches(FIELD);
+      updateBar();
+    }, 150);
+  });
+});
 
 function render() {
   const { text, hint, error } = payload();
@@ -244,6 +304,11 @@ function render() {
     // makes screen readers read the error with it.
     hintEl.previousElementSibling?.toggleAttribute('aria-invalid', !!error);
   }
+  // A Wi-Fi code waiting for its password says so, under the preview (a polite live region).
+  const needPass = kind === 'wifi' && error === NEED_PASS ? NEED_PASS : '';
+  const needEl = $('wifi-need-pass');
+  if (needEl.textContent !== needPass) needEl.textContent = needPass;
+
   const preview = $('preview');
   const hadCode = current !== null;
   const buttons = ['dl-png', 'dl-svg', 'copy-img'].map((id) => $<HTMLButtonElement>(id));
@@ -293,9 +358,20 @@ function render() {
   }
 
   setExample(false);
+  // On the first real code, the example stays underneath at half strength and fades while the new
+  // code wipes in, so the box is never blank.
+  const example = !hadCode && !reducedMotion() ? preview.querySelector<SVGElement>('svg:not(.preview__ghost)') : null;
+  const oldGhost = preview.classList.contains('is-revealing') ? preview.querySelector<SVGElement>('.preview__ghost') : null;
   // Built from our own matrix and colour values only; never from what was typed.
-  preview.innerHTML = toSvg(current.matrix, look);
-  $('qr-bar-thumb').innerHTML = preview.innerHTML;
+  const svg = toSvg(current.matrix, look);
+  preview.innerHTML = svg;
+  $('qr-bar-thumb').innerHTML = svg;
+  const ghost = example ?? oldGhost;
+  if (ghost) {
+    ghost.classList.add('preview__ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    preview.prepend(ghost);
+  }
   setDownloads(true);
   if (!hadCode) reveal(preview);
   preview.setAttribute('aria-label', kind === 'wifi' ? 'QR code to join the Wi-Fi network' : `QR code for ${text.slice(0, 80)}`);
@@ -333,24 +409,73 @@ const pngBlob = () =>
 /** Whether the code being exported passed the scan check (counted with each export, never the code itself). */
 const checked = (): EventName => `qr_checked:${!current || lastCheck?.payload !== current.payload ? 'pending' : lastCheck.ok ? 'ok' : 'fail'}`;
 
-$('dl-png').addEventListener('click', async () => {
+/* ---------- After a download: say so, where it went, and what to do next ---------- */
+
+/** The line under the buttons once something has been downloaded, by kind of code. */
+const NEXT_STEP: Record<Kind, string> = {
+  wifi: 'Print it where guests can see it. Test it with your phone camera first.',
+  link: 'Test it with your phone camera before you print or share it.',
+  text: 'Test it with your phone camera before you print or share it.',
+};
+let downloadedOnce = false;
+const doneTimers = new WeakMap<HTMLButtonElement, number>();
+
+function updateNextStep() {
+  const el = $('next-step');
+  el.hidden = !(downloadedOnce && current);
+  el.textContent = NEXT_STEP[kind];
+}
+
+/** The pressed button shows a tick and "Downloaded" for two seconds; a live region says the file name. */
+function downloaded(btn: HTMLButtonElement, filename: string) {
+  if (!btn.dataset.label) btn.dataset.label = btn.textContent ?? '';
+  window.clearTimeout(doneTimers.get(btn));
+  btn.style.minWidth = `${btn.getBoundingClientRect().width}px`; // no jump as the words change
+  const words = document.createElement('span');
+  words.textContent = 'Downloaded';
+  btn.replaceChildren(icon([ICON_CHECK], 'btn__icon'), words);
+  btn.classList.add('is-done');
+  doneTimers.set(
+    btn,
+    window.setTimeout(() => {
+      btn.textContent = btn.dataset.label ?? '';
+      btn.style.minWidth = '';
+      btn.classList.remove('is-done');
+    }, 2000),
+  );
+  // Clear first, so the same message is read again on a second download. Only our own file name, never what was typed.
+  const status = $('dl-status');
+  status.textContent = '';
+  window.setTimeout(() => (status.textContent = `Downloaded ${filename}. Look in your Downloads or Files.`), 50);
+  downloadedOnce = true;
+  updateNextStep();
+}
+
+async function downloadPng(btn: HTMLButtonElement) {
   if (!current) return;
+  const name = `qr-${kind}.png`;
   try {
-    save(await pngBlob(), `qr-${kind}.png`);
+    save(await pngBlob(), name);
   } catch {
     track('qr_export_fail:png');
     return;
   }
+  downloaded(btn, name);
   track('qr_download:png', `qr_kind:${kind}` as EventName, checked());
-});
+}
+
+$('dl-png').addEventListener('click', () => void downloadPng($<HTMLButtonElement>('dl-png')));
+$('qr-bar-dl').addEventListener('click', () => void downloadPng($<HTMLButtonElement>('qr-bar-dl')));
 $('dl-svg').addEventListener('click', () => {
   if (!current) return;
+  const name = `qr-${kind}.svg`;
   try {
-    save(new Blob([toSvg(current.matrix, look)], { type: 'image/svg+xml' }), `qr-${kind}.svg`);
+    save(new Blob([toSvg(current.matrix, look)], { type: 'image/svg+xml' }), name);
   } catch {
     track('qr_export_fail:svg');
     return;
   }
+  downloaded($<HTMLButtonElement>('dl-svg'), name);
   track('qr_download:svg', `qr_kind:${kind}` as EventName, checked());
 });
 $('copy-img').addEventListener('click', async () => {
@@ -369,16 +494,48 @@ $('copy-img').addEventListener('click', async () => {
 
 /* ---------- Controls ---------- */
 
+/** Show one kind's panel and press its button. */
+function showKind(k: Kind) {
+  kind = k;
+  document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.kind === k)));
+  document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== k));
+  const head = KIND_PAGE[k];
+  const h1 = document.querySelector<HTMLElement>('.qr__intro h1');
+  if (h1) h1.textContent = head.h1;
+  document.title = head.title;
+  // The Wi-Fi page's breadcrumb only makes sense while it's showing Wi-Fi.
+  const crumbs = document.getElementById('qr-crumbs');
+  if (crumbs) crumbs.hidden = k !== 'wifi';
+  updateNextStep();
+}
+
 document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) =>
   b.addEventListener('click', () => {
-    if (b.dataset.kind !== kind) track(`qr_mode:${b.dataset.kind}` as EventName);
-    kind = b.dataset.kind as Kind;
-    document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== kind));
+    const k = b.dataset.kind as Kind;
+    if (k !== kind) track(`qr_mode:${k}` as EventName);
+    showKind(k);
+    // The address follows the tab (fixed paths only, never anything typed), without adding history.
+    const path = KIND_PAGE[k].path;
+    if (location.pathname + location.search !== path) history.replaceState(null, '', path);
     render();
     document.querySelector<HTMLElement>(`[data-panel="${kind}"] .input`)?.focus();
   }),
 );
+
+/* ---------- Wi-Fi form: Enter moves on, like a native form ---------- */
+
+$('wifi-ssid').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  const open = $<HTMLSelectElement>('wifi-sec').value === 'nopass';
+  $(open ? 'wifi-sec' : 'wifi-pass').focus();
+});
+$('wifi-pass').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  // "Done": put the keyboard away so the code is in view.
+  $('wifi-pass').blur();
+});
 
 document.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b) =>
   b.addEventListener('click', () => {
@@ -457,14 +614,13 @@ if (!$('qr-faq').querySelector('details')) $('qr-faq').replaceChildren(
   }),
 );
 
-// Pages like /qr/wifi open on a particular kind of code.
-const start = document.body.dataset.start as Kind | undefined;
-if (start) {
-  kind = start;
-  document.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.kind === kind)));
-  document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== kind));
-}
+// Pages like /qr/wifi open on a particular kind of code; /qr?type=text opens on text.
+const start = kindFromAddress(location.pathname, location.search) ?? (document.body.dataset.start as Kind | undefined);
+if (start && start !== 'link') showKind(start);
 render();
+
+// In-page links glide only after load and the first tap or key press, so the first jump to a #fragment is instant.
+smoothScrollAfterLoad();
 
 // Fetch the scan checker while the page is idle, so it's ready (and cached) even if you go offline now.
 const idle: (cb: () => void) => void = window.requestIdleCallback ?? ((cb) => window.setTimeout(cb, 1500));

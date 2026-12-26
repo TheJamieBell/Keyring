@@ -42,6 +42,19 @@
   --max: 1120px;
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+  /* Motion: one system for the whole site. The same names and values live in src/styles/keyring.css
+     (Split). Arrivals are quick, exits quicker; nothing longer than --t-surface sits between a tap
+     and the next possible tap. --spring is only for the hero swing and the tag hover tilt here. */
+  --t-instant: 80ms;    /* press down and up (the hard-shadow sink) */
+  --t-fast: 140ms;      /* hover, colour, chevrons, toggles, QR bar exit */
+  --t-base: 220ms;      /* things entering or leaving inline */
+  --t-surface: 260ms;   /* sheets, details/FAQ open */
+  --t-slow: 420ms;      /* seal steps */
+  --t-moment: 900ms;    /* once-only celebration (hero swing); never between a tap and the next */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);   /* entering and responding */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);      /* leaving */
+  --ease-inout: cubic-bezier(.65, 0, .35, 1); /* moving in place */
+
   /* Type and rhythm scale */
   --t-hero: clamp(2.6rem, 9vw, 4.6rem);
   --t-h2: clamp(1.75rem, 4.5vw, 2.4rem);
@@ -95,7 +108,9 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 16px; }
+/* No global smooth scrolling: the first jump to a #fragment on load must be instant. main.ts (and
+   the QR and guide scripts) add .ready after the load event; only then do in-page links glide. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
 body {
   margin: 0;
   background: var(--paper);
@@ -112,8 +127,9 @@ img, svg { max-width: 100%; }
 .wrap { max-width: var(--max); margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter-r); }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--brass); color: var(--on-accent); padding: 10px 14px; border: var(--b) solid var(--line); border-radius: var(--r-sm); font-weight: 700; }
-.skip:focus { top: 12px; }
+/* Hidden by moving it up by more than its own height, so it stays hidden at any text size. */
+.skip { position: absolute; left: 12px; top: 12px; z-index: 20; display: inline-flex; align-items: center; min-height: 44px; background: var(--brass); color: var(--on-accent); padding: 8px 14px; border: var(--b) solid var(--line); border-radius: var(--r-sm); font-weight: 700; transform: translateY(-150%); transition: transform var(--t-fast) var(--ease-out); }
+.skip:focus { transform: translateY(0); }
 /* Skip-link targets take focus so the next Tab starts there; no ring round the whole page. */
 main[tabindex="-1"]:focus { outline: none; }
 
@@ -128,12 +144,16 @@ main[tabindex="-1"]:focus { outline: none; }
   font: 800 1.0625rem/1 var(--font-display); letter-spacing: -0.01em; text-decoration: none;
   box-shadow: var(--press);
   cursor: pointer;
-  transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
-/* One press model everywhere: lift on hover, sink flat on press. */
-.btn:hover { transform: translate(-2px, -2px); box-shadow: var(--press-hover); }
-.btn:active { transform: translate(var(--lift), var(--lift)); box-shadow: none; transition-duration: 80ms; }
+/* One press model everywhere: a 2px lift on hover (fine pointers only) and for keyboard focus,
+   and a flat sink on press for everyone. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: var(--press-hover); }
+}
+.btn:focus-visible { transform: translate(-2px, -2px); box-shadow: var(--press-hover); }
+.btn:active { transform: translate(var(--lift), var(--lift)); box-shadow: none; transition-duration: var(--t-instant); }
 .btn--primary { --bg: var(--brass); --fg: var(--on-accent); }
 .btn--ink { --bg: var(--ink); --fg: var(--paper); }
 .btn--sm { min-height: 44px; padding: 0 16px; font-size: 1rem; }
@@ -150,14 +170,27 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- Header (shared by every page) ---------- */
 .site-header { padding-top: env(safe-area-inset-top, 0px); }
-.site-header .wrap { display: flex; align-items: center; gap: 12px; min-height: 72px; }
+/* The header holds still during cross-page fades (see Motion). When the links don't fit beside the
+   wordmark (narrow phones, large text) the nav wraps onto its own full-width row underneath. */
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 72px; }
 .logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 800 1.45rem/1 var(--font-display); letter-spacing: -0.03em; margin-right: auto; min-height: 44px; }
 .logo svg { width: 26px; height: 35px; }
-.nav { display: flex; gap: 2px; }
-.nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; text-decoration: none; border-radius: var(--r-sm); text-decoration-thickness: 4px; text-underline-offset: 8px; }
+.nav { display: flex; flex-wrap: wrap; gap: 0 2px; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; white-space: nowrap; text-decoration: none; border-radius: var(--r-sm); text-decoration-thickness: 4px; text-underline-offset: 8px; transition: text-decoration-color var(--t-fast) var(--ease-out); }
 .nav a:hover { text-decoration-line: underline; text-decoration-color: var(--line); }
 .nav a[aria-current='page'] { text-decoration-line: underline; text-decoration-color: var(--c, var(--line)); }
 @media (max-width: 420px) { .nav a { padding: 0 8px; font-size: 0.9375rem; } .logo { font-size: 1.25rem; } .logo svg { width: 22px; height: 30px; } }
+/* Narrow phones: the nav always takes its own row, links lined up with the wordmark. */
+@media (max-width: 359.98px) { .nav { flex-basis: 100%; margin-left: -8px; padding-bottom: 8px; } }
+
+/* ---------- Breadcrumbs (guide articles start at Guides; the Wi-Fi QR page starts at QR codes) ---------- */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-bottom: -10px; font-size: 0.9375rem; color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.crumbs a:hover { color: var(--ink); }
+.crumbs [aria-current='page'] { font-weight: 700; color: var(--ink); }
+/* The first crumb carries the tool's colour as a small strip, like the guide rows. */
+.crumbs__tool { gap: 8px; }
+.crumbs__tool::before { content: ''; flex: none; width: 6px; height: 18px; border-radius: 3px; background: var(--c, var(--line)); box-shadow: 0 0 0 1.5px var(--line); }
 
 /* ---------- Intro: the line, the lede, three true proofs, and the key on its ring ---------- */
 .intro { display: grid; gap: 18px; padding-block: 24px 36px; align-items: center; }
@@ -183,8 +216,8 @@ main[tabindex="-1"]:focus { outline: none; }
 @media (min-width: 900px) {
   .intro { grid-template-columns: minmax(0, 1fr) 240px; gap: 18px 40px; padding-block: 40px 52px; }
   .hero-art { display: block; width: 240px; height: 277px; overflow: visible; }
-  .hero-art__swing { transform-box: view-box; transform-origin: 130px 40px; animation: hero-swing 900ms var(--spring) 120ms both; }
-  .hero-art__eyes { transform-box: fill-box; transform-origin: center; animation: hero-blink 180ms ease-in-out 2.4s 1; }
+  .hero-art__swing { transform-box: view-box; transform-origin: 130px 40px; animation: hero-swing var(--t-moment) var(--spring) 120ms both; }
+  .hero-art__eyes { transform-box: fill-box; transform-origin: center; animation: hero-blink var(--t-base) var(--ease-inout) 2.4s 1; }
 }
 /* Wide screens: keep the three proofs on one line. */
 @media (min-width: 1200px) { .proof { gap: 6px 20px; } }
@@ -210,7 +243,7 @@ main[tabindex="-1"]:focus { outline: none; }
   padding: 24px 24px 26px 56px; background: var(--card); color: var(--ink); text-decoration: none;
   border: 3px solid var(--c); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line), var(--press);
   transform-origin: 27px 35px;
-  transition: transform 180ms var(--spring), box-shadow 180ms var(--spring);
+  transition: transform var(--t-base) var(--spring), box-shadow var(--t-base) var(--spring);
   -webkit-tap-highlight-color: transparent;
 }
 .tag:not(:has(.tag__demo)) { grid-template-columns: minmax(0, 1fr); }
@@ -221,12 +254,17 @@ main[tabindex="-1"]:focus { outline: none; }
   box-shadow: 0 0 0 3px var(--c), inset 2px 2px 0 color-mix(in srgb, var(--line) 28%, transparent);
 }
 .tag:focus-visible { transform: translate(-2px, -2px); box-shadow: 0 0 0 1px var(--line), var(--press-hover); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tag:hover { transform: rotate(-1.2deg) translate(-2px, -2px); box-shadow: 0 0 0 1px var(--line), var(--press-hover); }
   .tag[data-static-tool='qr']:hover { transform: rotate(1.2deg) translate(-2px, -2px); }
   .tag:hover .btn { box-shadow: var(--press-hover); transform: translate(-1px, -1px); }
 }
-.tag:active, .tag[data-static-tool='qr']:active { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 1px var(--line); transition-duration: 80ms; }
+.tag:active, .tag[data-static-tool='qr']:active { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 1px var(--line); transition-duration: var(--t-instant); }
+/* The Split slot: the tag fills it; a "your groups on this device" link may sit underneath. */
+.tag-slot { display: grid; grid-template-rows: 1fr auto; gap: 8px; min-width: 0; }
+.device-groups { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--brass); text-underline-offset: 5px; animation: kr-fade var(--t-base) var(--ease-out) both; }
+.device-groups svg { width: 20px; height: 20px; flex: none; transition: transform var(--t-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .device-groups:hover svg { transform: translateX(3px); } .device-groups:hover { text-decoration-thickness: 3px; } }
 .tag__copy { display: grid; gap: 12px; justify-items: start; align-content: start; min-width: 0; }
 /* With a demo, the copy joins the tag's own grid: name and description sit beside the picture,
    facts, button and note run the full width underneath. Works for any children, in any order. */
@@ -250,9 +288,9 @@ main[tabindex="-1"]:focus { outline: none; }
 .tag__demo--qr { width: auto; }
 .demo-balance { display: grid; gap: 2px; padding: 14px 16px; background: var(--brass); color: var(--on-accent); border: var(--b) solid var(--line); border-radius: var(--r); transform: rotate(1.5deg); }
 .demo-balance__group { font-weight: 700; font-size: 0.875rem; }
-.demo-balance__label { font-weight: 700; font-size: 0.875rem; margin-top: 6px; }
-.demo-balance__sum { font: 800 2.4rem/1 var(--font-display); letter-spacing: -0.04em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-.demo-balance__row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.875rem; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--on-accent) 25%, transparent); font-variant-numeric: tabular-nums; }
+.demo-balance__group { justify-self: start; padding: 0 6px; border: 1.5px solid var(--on-accent); border-radius: 6px; font-size: 0.75rem; line-height: 1.4; }
+.demo-balance__label { font-weight: 700; font-size: 0.875rem; margin-top: 8px; }
+.demo-balance__sum { font: 800 2.4rem/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .tag__demo--qr { display: grid; gap: 8px; justify-items: end; }
 .demo-qr { width: 152px; height: 152px; display: block; border: var(--b) solid var(--line); border-radius: var(--r-sm); background: #fff; }
 @media (max-width: 1080px) and (min-width: 900px) {
@@ -276,10 +314,11 @@ main[tabindex="-1"]:focus { outline: none; }
   .tag__note { margin-top: -2px; }
   .tag__uses { display: none; }
   .tag__demo { width: auto; align-self: start; }
+  /* The sticker is a decorative picture (aria-hidden): fixed sizes, so large text can't push it off the tag. */
   .demo-balance { width: 128px; padding: 8px 12px 10px; transform: rotate(2deg); }
-  .demo-balance__group, .demo-balance__row { display: none; }
-  .demo-balance__label { margin-top: 0; font-size: 0.8125rem; }
-  .demo-balance__sum { font-size: 1.5rem; margin-bottom: 0; }
+  .demo-balance__group { font-size: 11px; }
+  .demo-balance__label { margin-top: 4px; font-size: 13px; line-height: 1.3; }
+  .demo-balance__sum { font-size: 24px; margin-bottom: 0; }
   .demo-qr { width: 76px; height: 76px; }
   .tag .btn { min-height: 48px; }
 }
@@ -291,9 +330,12 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* Arrow links: words first, a small arrow that nudges on hover */
 .arrow-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.arrow-link svg { width: 20px; height: 20px; flex: none; transition: transform 160ms var(--spring); }
-.arrow-link:hover svg { transform: translateX(3px); }
-.arrow-link:hover { text-decoration-thickness: 3px; }
+.arrow-link svg { width: 20px; height: 20px; flex: none; transition: transform var(--t-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .arrow-link:hover svg { transform: translateX(3px); }
+  .arrow-link:hover { text-decoration-thickness: 3px; }
+}
+.arrow-link:focus-visible svg { transform: translateX(3px); }
 
 /* ---------- How Split works: three flat steps with little drawings ---------- */
 .how__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; counter-reset: how; }
@@ -342,7 +384,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .guide-link::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 6px; border-radius: 3px; background: var(--c); }
 .guide-link__tool { font-size: 0.8125rem; font-weight: 800; color: var(--muted); }
 .guide-link__title { grid-column: 1; font: 800 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; }
-.guide-link::after { content: '→'; grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 800 1.25rem/1 var(--font-display); opacity: 0; transform: translateX(-4px); transition: opacity 140ms ease-out, transform 160ms var(--spring); }
+.guide-link::after { content: '→'; grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 800 1.25rem/1 var(--font-display); opacity: 0; transform: translateX(-4px); transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
 .guide-link:hover .guide-link__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .guide-link:hover::after, .guide-link:focus-visible::after { opacity: 1; transform: none; }
 .home-guides .arrow-link { margin-top: 16px; }
@@ -355,18 +397,18 @@ main[tabindex="-1"]:focus { outline: none; }
 .next__suggest { font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .next__ext { font-size: 0.8125rem; color: var(--muted); margin-top: -8px; }
 @media (max-width: 560px) {
-  .next { grid-template-columns: 1fr; }
+  .next { grid-template-columns: minmax(0, 1fr); }
   .next__side { grid-column: 1; grid-row: auto; align-items: flex-start; }
 }
 .next__list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 0 32px; list-style: none; margin: 12px 0 0; padding: 0; }
-.next__list li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; font-weight: 600; border-bottom: 2px solid color-mix(in srgb, var(--line) 18%, transparent); }
-.next__icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); border-radius: 50%; color: var(--ink); transition: border-color 160ms ease-out; }
+.next__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; font-weight: 600; border-bottom: 2px solid color-mix(in srgb, var(--line) 18%, transparent); }
+.next__icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); border-radius: 50%; color: var(--ink); transition: border-color var(--t-fast) var(--ease-out); }
 .next__icon svg { width: 22px; height: 22px; }
-.next__text { display: grid; flex: 1; min-width: 0; }
+.next__text { display: grid; flex: 1 1 6em; min-width: 0; }
 .next__name { font-weight: 700; line-height: 1.3; }
 .next__instead { font-size: 0.875rem; color: var(--muted); font-weight: 500; line-height: 1.35; }
 .next__list li.is-wanted .next__icon { border-style: solid; border-color: var(--line); }
-.want { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--ink); font: 700 0.875rem var(--font-body); cursor: pointer; white-space: nowrap; transition: background-color 120ms ease-out, box-shadow 120ms ease-out, transform 120ms ease-out; }
+.want { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--ink); font: 700 0.875rem var(--font-body); cursor: pointer; white-space: nowrap; transition: background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
 .want:hover { background: var(--card); }
 .want svg { width: 16px; height: 16px; }
 .want[aria-pressed='true'] { background: var(--mint); color: var(--on-accent); cursor: default; box-shadow: none; }
@@ -377,11 +419,11 @@ main[tabindex="-1"]:focus { outline: none; }
 .faq details { border-bottom: 2px solid color-mix(in srgb, var(--line) 30%, transparent); }
 .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 10px 0; font: 800 1.125rem/1.25 var(--font-display); letter-spacing: -0.015em; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: '+'; flex: none; display: grid; place-items: center; width: 28px; height: 28px; font: 800 1.5rem/1 var(--font-display); transition: transform 200ms var(--spring); }
+.faq summary::after { content: '+'; flex: none; display: grid; place-items: center; width: 28px; height: 28px; font: 800 1.5rem/1 var(--font-display); transition: transform var(--t-base) var(--ease-out); }
 .faq details[open] summary::after { transform: rotate(45deg); }
 @supports (interpolate-size: allow-keywords) {
   .faq details { interpolate-size: allow-keywords; }
-  .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 220ms ease, content-visibility 220ms allow-discrete; }
+  .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size var(--t-surface) var(--ease-out), content-visibility var(--t-surface) allow-discrete; }
   .faq details[open]::details-content { block-size: auto; }
 }
 .faq details p { padding: 0 0 16px; color: var(--muted); max-width: 62ch; }
@@ -410,17 +452,38 @@ main[tabindex="-1"]:focus { outline: none; }
 .solo__body p { color: var(--muted); }
 .solo h1 { font-size: clamp(2.25rem, 8vw, 3.25rem); }
 
-/* ---------- Motion ---------- */
+/* ---------- Motion ----------
+   Shared policy with src/styles/keyring.css (Split owns the original; this mirrors it).
+   Under reduced motion: nothing travels, scales, rotates or springs. Entrances that matter become a
+   short fade (.rm-fade), and presses keep their 80ms sink and colour change. */
+@keyframes kr-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
-  /* Colour and shadow still change; nothing moves. */
-  .btn, .btn:hover, .btn:active,
-  .tag, .tag:hover, .tag:focus-visible, .tag:active,
-  .hero-art__swing, .hero-art__eyes { transform: none !important; }
+  *:not(.rm-fade), *:not(.rm-fade)::before, *:not(.rm-fade)::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+  }
+  * { transition-duration: var(--t-instant) !important; transition-delay: 0ms !important; }
+  .rm-fade { animation: kr-fade 120ms var(--ease-out) both !important; }
+  /* No tilt on the tags: they lift and sink like buttons. */
+  .tag:hover, .tag[data-static-tool='qr']:hover { transform: translate(-2px, -2px); }
+  .faq summary::after { transition: none; }
   .faq details::details-content { transition: none !important; }
-  .arrow-link:hover svg, .guide-link:hover .guide-link__arrow { transform: none !important; }
 }
+
+/* Cross-page fades (CSS only, no script): the header holds still while the page content fades.
+   Split's .topbar carries the same name in keyring.css, so the header stays put across the site. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-top; }
+  ::view-transition-group(site-top) { animation: none; }
+  ::view-transition-old(site-top) { display: none; }
+  ::view-transition-new(site-top) { animation: none; }
+  ::view-transition-old(root) { animation: kr-vt-out 160ms cubic-bezier(.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: kr-vt-in 220ms cubic-bezier(.2, .8, .2, 1) both; }
+  /* In-page links glide once the page has loaded (the class is added by script after load). */
+  .ready { scroll-behavior: smooth; }
+}
+@keyframes kr-vt-out { to { opacity: 0; } }
+@keyframes kr-vt-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------- Guides ---------- */
 .guide { display: grid; gap: 40px; padding-block: 24px 72px; max-width: 760px; }
