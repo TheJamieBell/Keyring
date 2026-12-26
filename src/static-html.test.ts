@@ -166,6 +166,11 @@ describe('home.css motion', () => {
     expect(reduce).toContain('.rm-fade { animation: kr-fade 120ms var(--ease-out) both !important; }');
   });
 
+  it('caps the dialog backdrop fade at 120ms under reduced motion', () => {
+    const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduce).toMatch(/::backdrop \{ animation-duration: 120ms !important;/);
+  });
+
   it('lifts on hover only for fine pointers', () => {
     expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.btn:hover/);
   });
@@ -309,5 +314,13 @@ describe('homepage static content', () => {
 
   it('makes no claims about payments or paid extras', () => {
     expect(html).not.toMatch(/Stripe|one-off unlock|purchase/i);
+  });
+});
+
+describe('keyring.css reduced motion', () => {
+  it('caps the sheet backdrop fade at 120ms (::backdrop is not matched by * or ::before/::after)', () => {
+    const css = readFileSync('src/styles/keyring.css', 'utf8');
+    const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduce).toMatch(/::backdrop \{ animation-duration: 120ms !important;/);
   });
 });

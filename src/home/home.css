@@ -464,6 +464,8 @@ main[tabindex="-1"]:focus { outline: none; }
   }
   * { transition-duration: var(--t-instant) !important; transition-delay: 0ms !important; }
   .rm-fade { animation: kr-fade 120ms var(--ease-out) both !important; }
+  /* ::backdrop is not matched by the rules above: keep its fade, capped at 120ms (mirrors keyring.css). */
+  ::backdrop { animation-duration: 120ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
   /* No tilt on the tags: they lift and sink like buttons. */
   .tag:hover, .tag[data-static-tool='qr']:hover { transform: translate(-2px, -2px); }
   .faq summary::after { transition: none; }

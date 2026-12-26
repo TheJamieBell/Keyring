@@ -337,4 +337,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   }
   * { transition-duration: var(--t-instant) !important; transition-delay: 0ms !important; }
   .rm-fade { animation: kr-fade 120ms var(--ease-out) both !important; }
+  /* ::backdrop is not matched by the rules above: keep its fade, capped at 120ms. */
+  ::backdrop { animation-duration: 120ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
 }

@@ -15,7 +15,8 @@
  * - Back with a sheet open closes the sheet and stays on /g/;
  * - menu > Invite > X hands focus back to the ⋯ button;
  * - a toast shown while a sheet is open sits inside the dialog, fully opaque;
- * - Esc closes with the exit animation, and at once under reduced motion.
+ * - Esc closes with the exit animation, and at once under reduced motion;
+ * - under reduced motion, every animation running when a sheet opens (::backdrop included) is 150ms or less.
  */
 import { createRequire } from 'node:module';
 
@@ -164,6 +165,16 @@ try {
   await rm.page.waitForTimeout(300);
   await rm.page.locator('button[aria-label="Group menu"]').click();
   await rm.page.waitForSelector('dialog[open]');
+  // Every animation running as the sheet opens (the dialog, its ::backdrop, children) is 150ms or less.
+  const anims = await rm.page.evaluate(() => document.getAnimations().map((a) => ({
+    name: a.animationName || a.constructor.name,
+    target: a.effect?.pseudoElement || a.effect?.target?.className || '',
+    ms: Number(a.effect?.getComputedTiming().duration) || 0,
+  })));
+  const slow = anims.filter((a) => a.ms > 150);
+  check(slow.length === 0, 'reduced motion: every animation when a sheet opens is 150ms or less',
+    slow.length ? slow.map((a) => `${a.name} ${a.target} ${a.ms}ms`).join(', ') : `${anims.length} checked`);
+  check(anims.some((a) => a.target === '::backdrop'), 'reduced motion: the ::backdrop animation was measured');
   await rm.page.keyboard.press('Escape');
   await sleep(50);
   check((await rm.page.locator('dialog').count()) === 0, 'reduced motion: Esc closes within 50ms');
