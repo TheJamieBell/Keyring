@@ -5,6 +5,7 @@
  *   "£12.50 taxi with Priya"          → me and Priya
  *   "drinks 30 for Sam and Alex"      → just Sam and Alex
  *   "120 airbnb paid by Sam"          → Sam paid, everyone shares
+ *   "20 taxi Bob paid" (no Bob)       → payer left unset, "Bob" reported back
  *
  * It never throws. Anything it can't understand is reported back so the form
  * can show it and let the person fix it. The default is always "everyone".
@@ -26,10 +27,17 @@ export interface QuickAddDraft {
    * or 'only' ("for Priya and Jo"). Everyone/except costs include people who join later.
    */
   mode: 'everyone' | 'except' | 'only';
-  /** Who paid. null means "me" (the person typing). */
+  /**
+   * Who paid. null means "me" (the person typing), unless `payerUnknown` is set:
+   * then a payer was named who isn't in the group, and nobody is picked.
+   */
   paidBy: Id | null;
   /** Words that looked like names but matched nobody in the group. */
   unknown: string[];
+  /** A payer was typed ("Bob paid", "paid by Bob") who matches nobody. Never resolved to "me". */
+  payerUnknown?: string;
+  /** A member whose name is close to `payerUnknown` (a likely typo), for "Did you mean…?". */
+  payerSuggest?: Id;
 }
 
 const EXCLUDE = ['except', 'apart from', 'but not', 'but', 'minus', 'without', 'not'];
@@ -49,6 +57,41 @@ export function matchMember(typed: string, members: Member[]): Member | null {
   if (exact.length === 1) return exact[0]!;
   const prefix = members.filter((m) => m.name.trim().toLowerCase().startsWith(t));
   return prefix.length === 1 ? prefix[0]! : null;
+}
+
+/** Edit distance between two short strings (insert, delete, substitute). */
+export function levenshtein(a: string, b: string): number {
+  const x = [...a];
+  const y = [...b];
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[y.length]!;
+}
+
+/** The one member whose name is within 2 edits of what was typed (case-insensitive), or null. */
+export function closeMember(typed: string, members: Member[]): Member | null {
+  const t = typed.trim().toLowerCase();
+  if (!t) return null;
+  let best: Member | null = null;
+  let bestD = 3;
+  let tie = false;
+  for (const m of members) {
+    const n = m.name.trim().toLowerCase();
+    // Also try the first name alone, so "Marry" finds "Mary Jane".
+    const d = Math.min(levenshtein(t, n), levenshtein(t, n.split(/\s+/)[0]!));
+    if (d < bestD) {
+      best = m;
+      bestD = d;
+      tie = false;
+    } else if (d === bestD) tie = true;
+  }
+  return best && !tie ? best : null;
 }
 
 function parseNames(text: string, members: Member[], me: Id | null, unknown: string[]): Id[] {
@@ -111,17 +154,57 @@ export function parseQuickAdd(input: string, members: Member[], me: Id | null = 
     break;
   }
 
-  // 2. Payer: "paid by Sam" anywhere, or "Sam paid" at the start.
+  // 2. Payer: "paid by Sam" anywhere, or "Sam paid" (usually at the start, sometimes at the end).
+  //    A payer who matches nobody is reported, never quietly turned into "me".
   let paidBy: Id | null = null;
+  let payerUnknown: string | undefined;
+  let payerSuggest: Id | undefined;
   const paidByRe = /[\s,]paid by\s+([^,]+?)(?=\s*(?:,|$|\b(?:for|with|except|split|between|just|only)\b))/i;
-  const leadRe = /^\s*([^\s,]+(?:\s[^\s,]+)?)\s+paid\b/i;
-  const pb = paidByRe.exec(text) ?? leadRe.exec(text);
+  const namedRe = /(?:^|[\s,])((?:[^\s,]+\s+)?[^\s,]+)\s+paid\b(?!\s+by\b)/i;
+  const strip = (from: number, to: number) => {
+    text = text.slice(0, from) + ' ' + text.slice(to);
+  };
+  const resolve = (who: string): { me: boolean; member: Member | null } => ({
+    me: ME.has(who.toLowerCase()),
+    member: ME.has(who.toLowerCase()) ? null : matchMember(who, members),
+  });
+  const unknownPayer = (who: string) => {
+    payerUnknown = who;
+    payerSuggest = closeMember(who, members)?.id;
+    unknown.push(who);
+  };
+  const pb = paidByRe.exec(text);
   if (pb) {
     const who = pb[1]!.trim();
-    const m = ME.has(who.toLowerCase()) ? null : matchMember(who, members);
-    if (m || ME.has(who.toLowerCase())) {
-      paidBy = m?.id ?? null;
-      text = text.slice(0, pb.index) + ' ' + text.slice(pb.index + pb[0].length);
+    const r = resolve(who);
+    if (r.member) paidBy = r.member.id;
+    else if (!r.me) unknownPayer(who);
+    strip(pb.index, pb.index + pb[0].length);
+  } else {
+    const nm = namedRe.exec(text);
+    if (nm) {
+      const phrase = nm[1]!;
+      const end = nm.index + nm[0].length;
+      const start = end - nm[0].length + nm[0].indexOf(phrase);
+      const words = phrase.split(/\s+/);
+      const last = words[words.length - 1]!;
+      // Two words first ("Mary Jane paid"), then the last word alone ("taxi Bob paid").
+      const two = words.length > 1 ? resolve(phrase) : null;
+      if (two && (two.member || two.me)) {
+        paidBy = two.member?.id ?? null;
+        strip(start, end);
+      } else {
+        const one = resolve(last);
+        const lastStart = start + phrase.lastIndexOf(last);
+        if (one.member || one.me) {
+          paidBy = one.member?.id ?? null;
+          strip(lastStart, end);
+        } else if (/^\p{Lu}/u.test(last)) {
+          // Looks like a name ("Bob paid"), so it's a payer we don't know rather than part of the title.
+          unknownPayer(last);
+          strip(lastStart, end);
+        }
+      }
     }
   }
 
@@ -159,5 +242,5 @@ export function parseQuickAdd(input: string, members: Member[], me: Id | null = 
     text = text.slice(0, cm.index);
   }
 
-  return { amount, currency, title: tidyTitle(text), among, mode, paidBy, unknown };
+  return { amount, currency, title: tidyTitle(text), among, mode, paidBy, unknown, ...(payerUnknown ? { payerUnknown, payerSuggest } : {}) };
 }

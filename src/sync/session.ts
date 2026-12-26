@@ -28,8 +28,11 @@ function check(g: unknown): Group {
 }
 
 export class GroupSession {
+  /** Edits not yet saved. Kept in memory only: never written to storage. */
   pending: Op[] = [];
   state: SyncState = 'saved';
+  /** True once this device ended the group, so its screen can say so instead of "it has gone". */
+  endedHere = false;
   private listeners = new Set<() => void>();
   private flushing = false;
   private timer: number | undefined;
@@ -70,7 +73,7 @@ export class GroupSession {
     try {
       blob = await getBlob(id, undefined, true);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) throw new NotFoundError('gone');
+      if (e instanceof ApiError && (e.status === 404 || e.status === 410)) throw new NotFoundError('gone');
       throw e;
     }
     if (!blob) throw new NotFoundError('gone');
@@ -122,15 +125,18 @@ export class GroupSession {
         } catch (e) {
           if (e instanceof ApiError && e.status === 409 && conflicts++ < 5) {
             await this.refresh(true);
+            if ((this.state as SyncState) === 'gone') return;
             continue;
           }
-          if (e instanceof ApiError && e.status === 404) return this.setState('gone');
-          if (e instanceof ApiError && e.status === 413) return this.setState('full');
-          if (e instanceof OfflineError) return this.setState('offline');
-          return this.setState('error');
+          // The state changes quietly here; the single emit in `finally` tells listeners.
+          if (e instanceof ApiError && (e.status === 404 || e.status === 410)) this.state = 'gone';
+          else if (e instanceof ApiError && e.status === 413) this.state = 'full';
+          else if (e instanceof OfflineError) this.state = 'offline';
+          else this.state = 'error';
+          return;
         }
       }
-      this.setState('saved');
+      this.state = 'saved';
     } finally {
       this.flushing = false;
       this.emit();
@@ -150,7 +156,7 @@ export class GroupSession {
       if (this.state === 'offline' && !this.pending.length) this.state = 'saved';
       this.emit();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) this.setState('gone');
+      if (e instanceof ApiError && (e.status === 404 || e.status === 410)) this.setState('gone');
       else if (e instanceof OfflineError) this.setState('offline');
     }
   }
@@ -178,6 +184,7 @@ export class GroupSession {
   async end(ownerToken: string) {
     await deleteBlob(this.id, ownerToken);
     this.stop();
+    this.endedHere = true;
     this.setState('gone');
   }
 }

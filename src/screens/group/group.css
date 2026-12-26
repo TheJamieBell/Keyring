@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Group home: layout and motion for the group screen and its cost form.
+   Imported by screens/group/home.ts, so it loads after app.css and wins ties.
+   Motion uses the shared tokens, with fallbacks in case they aren't defined.
+   ========================================================================== */
+
+/* ---------- People: chips wrap onto more lines instead of scrolling ---------- */
+/* A sideways scroller here hid the add bar in big groups (P0). Wrapping can't. */
+.people-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.people-strip ul {
+  position: relative;
+  display: flex; flex-wrap: wrap; flex: 1 1 100%;
+  gap: var(--s2);
+  overflow: visible;
+  padding: 2px;
+  -webkit-mask-image: none; mask-image: none;
+}
+.people-strip .person { max-width: 100%; min-width: 0; }
+.person__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.person__wait { flex: none; }
+/* "+ Invite" sits on its own line after the chips */
+.people-strip > .btn { flex: none; }
+
+/* ---------- Saving status: a fixed slot, so offline/online never moves anything ---------- */
+.syncline {
+  min-height: 32px;
+  margin-block: -20px;
+  display: flex; align-items: center; justify-content: center;
+}
+.syncpill {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px;
+  border: var(--border-thin) solid var(--line); border-radius: var(--radius-pill);
+  background: var(--card); color: var(--ink);
+  font: 700 var(--t-small)/1 var(--font-body);
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity var(--t-base, 220ms) var(--ease-out, cubic-bezier(.2,.8,.2,1)), transform var(--t-base, 220ms) var(--ease-out, cubic-bezier(.2,.8,.2,1));
+}
+.syncpill:empty { padding: 0; border-color: transparent; }
+.syncpill.is-on { opacity: 1; transform: none; }
+.syncpill.is-fading { opacity: 0; transition: opacity 200ms var(--ease-in, cubic-bezier(.4,0,1,1)); }
+.syncpill--offline, .syncpill--full, .syncpill--error { background: var(--paper-2); border-style: dashed; }
+
+/* ---------- Hero ---------- */
+.money--hero { display: inline-block; white-space: nowrap; font-size: clamp(2rem, 11vw, 4rem); }
+.money--hero.money--long { font-size: clamp(1.75rem, 9vw, 3.25rem); }
+.money--hero.changed { animation: kr-hero-rise 200ms var(--ease-out, cubic-bezier(.2,.8,.2,1)) both; }
+@keyframes kr-hero-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.menu-btn { flex: none; min-width: 44px; min-height: 44px; }
+.band__foot .link { min-height: 44px; min-width: 44px; padding-inline: var(--s2); margin-inline: calc(-1 * var(--s2)); }
+.balance { grid-template-columns: minmax(0, 1fr); }
+.balance > * { min-width: 0; }
+.next__action { display: grid; }
+.next__btn { display: inline-flex; gap: 0; max-width: 100%; justify-self: start; }
+.next__btn-k { flex: none; }
+.next__btn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* All square: the mascot sits beside the words, and swings once when motion is allowed */
+.next__square { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: center; }
+.next__square > div { display: grid; gap: var(--s2); }
+.next__mascot { width: 64px; transform-origin: 50% 8%; }
+@media (prefers-reduced-motion: no-preference) {
+  .next__mascot.is-swinging { animation: kr-swing var(--t-moment, 900ms) var(--ease-inout, cubic-bezier(.65,0,.35,1)) 1 both; }
+}
+@keyframes kr-swing {
+  0% { transform: rotate(-14deg); }
+  35% { transform: rotate(9deg); }
+  65% { transform: rotate(-4deg); }
+  100% { transform: none; }
+}
+
+/* ---------- What changed: one line under the hero, in words ---------- */
+.changes-slot { margin-top: calc(-1 * var(--s5)); }
+.changes-slot:not(:empty) { margin-top: calc(-1 * var(--s2)); }
+.changes {
+  margin: 0; padding: var(--s2) var(--s3);
+  border: var(--border-thin) solid var(--line); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--group) 22%, var(--card)); color: var(--ink);
+  font-weight: 700; font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.changes.is-new { animation: kr-changes-in var(--t-base, 220ms) var(--ease-out, cubic-bezier(.2,.8,.2,1)) both; }
+.changes.is-leaving { opacity: 0; transition: opacity 160ms var(--ease-in, cubic-bezier(.4,0,1,1)); }
+@keyframes kr-changes-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Payment rows: only the name truncates; "pays you" never clips ---------- */
+.pay-line { display: flex; align-items: first baseline; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; }
+.pay-line__fixed { flex: none; white-space: pre; }
+.pay-line .row__name {
+  min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.pay-row .link, .row__actions .link { min-height: 44px; min-width: 44px; padding-inline: var(--s2); }
+
+/* ---------- Cost rows ---------- */
+.group-home .row { scroll-margin-block: 72px 132px; }
+.row__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.unsaved { font-size: var(--t-tiny); font-weight: 700; color: var(--ink-2); }
+.row.just-added {
+  animation:
+    kr-row-pop var(--t-base, 220ms) var(--ease-out, cubic-bezier(.2,.8,.2,1)) both,
+    kr-row-tint 1200ms var(--ease-out, cubic-bezier(.2,.8,.2,1)) both;
+}
+.row.just-added:focus { outline: none; }
+.row.just-added:focus-visible { outline: 3px solid var(--line); outline-offset: -3px; }
+@keyframes kr-row-pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kr-row-tint { from { background: color-mix(in srgb, var(--group) 35%, var(--card)); } to { background: var(--card); } }
+.costs-empty { padding-block: var(--s4); }
+
+/* ---------- Add or edit a cost ---------- */
+.parsed { min-height: 0; }
+.parsed:empty { display: none; }
+.suggest-btn { min-height: 44px; }
+.cost-form .sheet-foot {
+  position: sticky; bottom: 0; z-index: 1;
+  display: grid; gap: var(--s2);
+  margin-inline: calc(-1 * var(--s4));
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border-top: var(--border-thin) solid var(--line);
+}
+.edit-notice { display: grid; gap: var(--s2); }
+.edit-notice:empty { display: none; }
+.edit-notice p { margin: 0; padding: var(--s2) var(--s3); border: var(--border-thin) dashed var(--line); border-radius: var(--radius-sm); background: var(--paper-2); font-weight: 600; font-size: var(--t-small); }
+.cost-gone p { margin: 0; font-weight: 700; font-size: 1.125rem; }
+
+/* ---------- Phones on their side: keep the content in view ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .addbar { left: auto; background: none; padding-top: 0; padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+  .addbar__in { max-width: none; }
+  .addbar .btn--lg { width: auto; min-height: 48px; height: 48px; padding-inline: var(--s5); border-radius: var(--radius-pill); font-size: 1rem; }
+  .page--with-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .sheet__head { padding: var(--s2) var(--s4); }
+}
