@@ -28,7 +28,7 @@ html, body { overflow-x: hidden; }
 .page--with-bar { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; }
-.wordmark { display: inline-flex; align-items: center; gap: var(--s2); font: 800 1.25rem var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; gap: var(--s2); font: 800 1.25rem var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
 .wordmark .mascot { width: 24px; display: block; }
 
 .section { display: grid; gap: var(--s3); min-width: 0; }

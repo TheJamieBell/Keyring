@@ -51,6 +51,7 @@ ${BEACON}
 <script type="module" src="/src/home/guide.ts"></script>
 </head>
 <body data-guide="${esc(g.slug)}">
+<a class="skip" href="#main">Skip to content</a>
 <!-- Shared site header: the tools are the navigation (one copy of this markup in every page). -->
 <header class="site-header">
   <div class="wrap">
@@ -71,7 +72,7 @@ ${BEACON}
     </nav>
   </div>
 </header>
-<main class="wrap guide" style="--c: var(--${esc(g.colour)})">
+<main id="main" tabindex="-1" class="wrap guide" style="--c: var(--${esc(g.colour)})">
   <article>
     <h1>${esc(g.title)}</h1>
     <p class="guide__intro">${esc(g.intro)}</p>

@@ -79,7 +79,7 @@ export function drawHome(ctx: Ctx) {
     h(
       'div',
       { class: 'band__top' },
-      h('span', { class: 'band__name' }, h('span', { 'aria-hidden': 'true' }, g.emoji), h('span', null, g.name)),
+      h('h1', { class: 'band__name' }, h('span', { 'aria-hidden': 'true' }, g.emoji), h('span', null, g.name)),
       h('button', { type: 'button', class: 'btn btn--icon', 'aria-label': 'Group menu', onclick: () => menuSheet(ctx) }, '⋯'),
     ),
     h('div', { class: 'balance' }, next),
@@ -95,9 +95,10 @@ export function drawHome(ctx: Ctx) {
   const people = h(
     'section',
     { class: 'people-strip', 'aria-label': 'People in this group' },
+    // Scrolls sideways when the group is big, so it takes focus: keyboard users can scroll it with the arrow keys.
     h(
       'ul',
-      null,
+      { tabindex: 0, 'aria-label': `${g.members.length} ${g.members.length === 1 ? 'person' : 'people'}` },
       g.members.map((m) =>
         h('li', { class: `person${m.id === me ? ' person--me' : ''}`, title: m.joinedAt ? `${m.name} has joined` : `${m.name} hasn't opened the link yet` },
           h('span', { class: 'person__dot', 'aria-hidden': 'true' }, initial(m.name)),

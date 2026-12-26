@@ -146,6 +146,9 @@ function render() {
   if (hintEl) {
     hintEl.textContent = error ?? hint ?? '';
     hintEl.classList.toggle('is-error', !!error);
+    // The hint is the field's description (aria-describedby), so marking the field invalid
+    // makes screen readers read the error with it.
+    hintEl.previousElementSibling?.toggleAttribute('aria-invalid', !!error);
   }
   const preview = $('preview');
   const buttons = ['dl-png', 'dl-svg', 'copy-img'].map((id) => $<HTMLButtonElement>(id));
@@ -169,7 +172,10 @@ function render() {
     $('check').className = 'check-line';
     $('check').textContent = error ? '' : 'Your code appears here.';
     buttons.forEach((b) => (b.disabled = true));
-    if (kind === 'text' && error) hintEl?.classList.add('is-error');
+    if (kind === 'text' && error) {
+      hintEl?.classList.add('is-error');
+      hintEl?.previousElementSibling?.setAttribute('aria-invalid', 'true');
+    }
     return;
   }
 
@@ -182,7 +188,9 @@ function render() {
     if (hintEl && e instanceof TooLongError) {
       hintEl.textContent = 'That’s too much for one QR code. Shorten it, or put it on a web page and make a code for the link.';
       hintEl.classList.add('is-error');
+      hintEl.previousElementSibling?.setAttribute('aria-invalid', 'true');
     }
+    preview.setAttribute('aria-label', 'No QR code yet: the text is too long for one code.');
     buttons.forEach((b) => (b.disabled = true));
     return;
   }
@@ -191,7 +199,6 @@ function render() {
   // Built from our own matrix and colour values only; never from what was typed.
   preview.innerHTML = toSvg(current.matrix, look);
   preview.setAttribute('aria-label', kind === 'wifi' ? 'QR code to join the Wi-Fi network' : `QR code for ${text.slice(0, 80)}`);
-  preview.setAttribute('role', 'img');
   buttons.forEach((b) => (b.disabled = false));
   // A code counts as made when someone typed it and left it for a moment: not on every keystroke or colour change.
   window.clearTimeout(madeTimer);

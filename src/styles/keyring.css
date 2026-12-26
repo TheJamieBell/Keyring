@@ -122,6 +122,8 @@ h2 { font-size: var(--t-h2); }
 h3 { font-size: var(--t-h3); letter-spacing: -0.01em; }
 p { margin: 0; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* Headings only take focus from script (after a sheet closes), so no ring on them. */
+h1[tabindex="-1"]:focus { outline: none; }
 
 /* Money: big, confident, digits line up */
 .money {

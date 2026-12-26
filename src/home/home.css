@@ -100,6 +100,8 @@ img, svg { max-width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--brass); color: var(--on-accent); padding: 10px 14px; border: var(--b) solid var(--line); border-radius: var(--r-sm); font-weight: 700; }
 .skip:focus { top: 12px; }
+/* Skip-link targets take focus so the next Tab starts there; no ring round the whole page. */
+main[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- Buttons ---------- */
 .btn {
