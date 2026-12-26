@@ -1,0 +1,127 @@
+/* ==========================================================================
+   Split shell: the header, skip control and create-form details that make
+   Split match the rest of the site (home.css .site-header / .logo / .nav).
+   Imported from src/screens/common.ts, after app.css, so these win.
+   ========================================================================== */
+
+/* The header carries the safe-area inset itself (as .site-header does on the
+   Vite pages), so the document does not add it a second time. */
+:root { padding-top: 0; }
+
+/* ---------- Header geometry: the same as the site header ----------
+   .page is a 560px column with 16px gutters; the header breaks out of it to the
+   home header's 1120px track, so the wordmark sits at the same x on every page. */
+.page > .topbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0 12px;
+  margin-inline: calc((100% + 32px - min(100vw, 1120px)) / 2);
+  /* .page has 16px top padding; the site header starts at the very top. */
+  margin-top: calc(-1 * var(--s4));
+  min-height: calc(72px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  view-transition-name: site-top;
+}
+
+.topbar .wordmark {
+  font: 800 1.45rem/1 var(--font-display);
+  letter-spacing: -0.03em;
+  gap: 8px;
+  margin-right: auto;
+  min-height: 44px;
+}
+.topbar .wordmark .mascot { width: 26px; }
+
+.topbar .topnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-right: 0;
+}
+.topbar .topnav a {
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 12px;
+}
+@media (max-width: 420px) {
+  .topbar .wordmark { font-size: 1.25rem; }
+  .topbar .wordmark .mascot { width: 22px; }
+  /* Four links and the wordmark still share one 72px row on a 375px phone. */
+  .page > .topbar { column-gap: 8px; }
+  .topbar .topnav { gap: 0; }
+  .topbar .topnav a { padding: 0 5px; font-size: 0.875rem; min-width: 44px; justify-content: center; }
+}
+/* Very narrow screens, or very large text (em media queries follow the browser's text size):
+   the nav drops under the wordmark. Otherwise it still wraps when it does not fit. */
+@media (max-width: 22.4375em) {
+  .topbar .topnav { width: 100%; margin-left: -8px; }
+}
+
+/* Inside a group: one quiet text link on the right. */
+.topbar__quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+/* ---------- Skip control ----------
+   A button, never a fragment link: on group pages the fragment is the key. */
+.topbar .skip {
+  position: absolute;
+  left: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  z-index: 30;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sun);
+  color: var(--on-colour);
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+  transform: translateY(-150%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--t-fast, 140ms) var(--ease-out, ease-out), opacity var(--t-fast, 140ms) var(--ease-out, ease-out);
+}
+.topbar .skip:focus-visible { transform: none; opacity: 1; pointer-events: auto; }
+h1[tabindex='-1']:focus { outline: none; }
+
+/* ---------- Create form ---------- */
+.create .lede--short { color: var(--ink-2); font-weight: 600; }
+.create__more { color: var(--ink-2); }
+.person-chip button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  display: inline-grid;
+  place-items: center;
+  margin: -4px -8px -4px 0;
+}
+.person-chip.is-leaving {
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 140ms var(--ease-in, ease-in), transform 140ms var(--ease-in, ease-in);
+}
+.person-chip.pop-in { animation-name: chip-in; }
+@keyframes chip-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.field-error {
+  color: var(--owe-text);
+  font-weight: 700;
+  font-size: var(--t-small);
+}
+.field-error:empty { display: none; }
+.input[aria-invalid='true'] { border-color: var(--owe-text); }

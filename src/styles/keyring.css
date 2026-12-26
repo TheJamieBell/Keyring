@@ -61,10 +61,21 @@
   /* Space */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
 
-  /* Motion */
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --fast: 120ms;
-  --med: 260ms;
+  /* Motion: one system for the whole site (home.css defines the same names and values).
+     Arrivals are quick, exits quicker; nothing over 260ms sits between a tap and the next tap. */
+  --t-instant: 80ms;   /* press down/up: the hard-shadow sink */
+  --t-fast: 140ms;     /* hover, colour, chevrons, toggles */
+  --t-base: 220ms;     /* things entering or leaving inline: toasts, rows, chips, pills */
+  --t-surface: 260ms;  /* sheets, details open (sheet open 240ms, close 180ms) */
+  --t-slow: 420ms;     /* seal steps */
+  --t-moment: 900ms;   /* once-only celebration; never between a tap and the next tap */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);     /* entering and responding */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);        /* leaving */
+  --ease-inout: cubic-bezier(.65, 0, .35, 1);  /* moving in place */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* only the seal, the Paid stamp, tag tilt, hero swing */
+  /* Legacy aliases, so older rules keep working */
+  --fast: var(--t-fast);
+  --med: var(--t-surface);
 
   color-scheme: light;
 }
@@ -168,18 +179,24 @@ h1[tabindex="-1"]:focus { outline: none; }
   letter-spacing: -0.01em;
   box-shadow: var(--lift) var(--lift) 0 var(--shadow), var(--lift) var(--lift) 0 1.5px var(--shadow-edge);
   cursor: pointer;
-  transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out;
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-.btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow), calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 1.5px var(--shadow-edge); }
-.btn:active, .btn.is-pressed { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
+/* Hover lift: 2px, only where there is a real hovering pointer (no sticky hover on phones). */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: calc(var(--lift) + 2px) calc(var(--lift) + 2px) 0 var(--shadow), calc(var(--lift) + 2px) calc(var(--lift) + 2px) 0 1.5px var(--shadow-edge); }
+}
+/* Keyboard users get the same lift on focus. */
+.btn:focus-visible { transform: translate(-2px, -2px); box-shadow: calc(var(--lift) + 2px) calc(var(--lift) + 2px) 0 var(--shadow), calc(var(--lift) + 2px) calc(var(--lift) + 2px) 0 1.5px var(--shadow-edge); }
+/* Press: everyone, fast. */
+.btn:active, .btn.is-pressed { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); transition-duration: var(--t-instant); }
 .btn--primary { --btn-bg: var(--group); --btn-fg: var(--on-colour); }
 .btn--ink { --btn-bg: var(--ink); --btn-fg: var(--paper); }
 .btn--ghost { box-shadow: none; border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.btn--ghost:hover, .btn--ghost:active { transform: none; box-shadow: none; }
+.btn--ghost:hover, .btn--ghost:active, .btn--ghost:focus-visible { transform: none; box-shadow: none; }
 .btn--lg { min-height: 60px; font-size: 1.25rem; padding: 0 var(--s6); border-radius: 18px; box-shadow: var(--lift-lg) var(--lift-lg) 0 var(--shadow), var(--lift-lg) var(--lift-lg) 0 1.5px var(--shadow-edge); }
-.btn--lg:active { transform: translate(var(--lift-lg), var(--lift-lg)); }
+.btn--lg:active, .btn--lg.is-pressed { transform: translate(var(--lift-lg), var(--lift-lg)); }
 .btn--block { width: 100%; }
 .btn--icon { width: 48px; padding: 0; }
 .btn:disabled, .btn[aria-disabled='true'] {
@@ -256,9 +273,9 @@ h1[tabindex="-1"]:focus { outline: none; }
   font: 800 1.25rem var(--font-display);
   box-shadow: var(--lift) var(--lift) 0 var(--shadow), var(--lift) var(--lift) 0 1.5px var(--shadow-edge);
   cursor: pointer;
-  transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out, background var(--fast);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background var(--t-fast);
 }
-.name-tile:active { transform: translate(var(--lift), var(--lift)); box-shadow: none; }
+.name-tile:active { transform: translate(var(--lift), var(--lift)); box-shadow: none; transition-duration: var(--t-instant); }
 .name-tile[aria-pressed='true'] { background: var(--group); color: var(--on-colour); }
 .name-tile small { font: 600 var(--t-tiny) var(--font-body); color: inherit; opacity: 0.75; }
 
@@ -290,13 +307,34 @@ h1[tabindex="-1"]:focus { outline: none; }
   100% { transform: rotate(-8deg) scale(1); opacity: 1; }
 }
 
-/* ---------- Pop in (new expense, new transfer) ---------- */
-.pop-in { animation: pop-in var(--med) var(--spring) both; }
+/* ---------- Pop in (new expense, new transfer, new chip) ---------- */
+.pop-in { animation: pop-in var(--t-base) var(--ease-out) both; }
 @keyframes pop-in {
-  from { transform: translateY(8px) scale(0.96); opacity: 0; }
+  from { transform: scale(0.96); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 
+/* ---------- Cross-page view transitions (CSS only; no names from data) ----------
+   The header keeps still (view-transition-name: site-top, set on the header itself)
+   while the content fades. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: kr-vt-out 160ms var(--ease-in) both; }
+  ::view-transition-new(root) { animation: kr-vt-in 220ms var(--ease-out) both; }
+}
+@keyframes kr-vt-out { to { opacity: 0; } }
+@keyframes kr-vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Reduced motion: one policy (home.css mirrors it) ----------
+   Travel, scale, spring and rotation go. Press feedback and colour changes stay (80ms).
+   Things that appear get a short fade instead (.rm-fade). */
+@keyframes kr-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  *:not(.rm-fade), *:not(.rm-fade)::before, *:not(.rm-fade)::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  * { transition-duration: var(--t-instant) !important; transition-delay: 0ms !important; }
+  .rm-fade { animation: kr-fade 120ms var(--ease-out) both !important; }
 }
