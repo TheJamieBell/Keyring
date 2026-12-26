@@ -1,11 +1,31 @@
 /** Bits shared by every screen: top bar, footer, message screens. */
+import '../styles/shell.css';
 import { FEEDBACK_URL, SOURCE_URL } from '../config';
+import { savedGroups } from '../device';
 import { h } from '../ui/dom';
 import { mascot, type Pose } from '../ui/mascot';
 
 /**
- * The site header. On the landing and privacy screens it carries the same tool navigation as the
- * rest of the site; inside a group it stays quiet (just the wordmark), so the group is the focus.
+ * Skip control. A button, never a fragment link: on group pages everything after # in the
+ * address is the group's key, so a fragment link would overwrite it (and the app's click
+ * router would push that into history). It moves focus to the page's main heading instead.
+ */
+export function skipToContent() {
+  const target = document.querySelector<HTMLElement>('main h1, h1');
+  if (!target) return;
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: false });
+}
+
+/** The quiet link inside a group: back to your groups when there are several, otherwise to Split. */
+export function quietLinkLabel(savedCount: number): string {
+  return savedCount > 1 ? 'Your groups' : 'Split';
+}
+
+/**
+ * The site header, with the same geometry as the rest of the site (see styles/shell.css).
+ * On the landing and privacy screens it carries the site navigation; inside a group and on
+ * message screens it stays quiet (the wordmark and one text link), so the group is the focus.
  */
 export function topbar(opts: { nav?: 'split' | 'privacy' } = {}) {
   const link = (href: string, label: string, key: string, colour?: string) =>
@@ -13,13 +33,22 @@ export function topbar(opts: { nav?: 'split' | 'privacy' } = {}) {
   return h(
     'header',
     { class: 'topbar' },
-    h('a', { class: 'wordmark', href: '/' }, mascot('hello'), 'Keyring'),
+    h('button', { class: 'skip', type: 'button', onclick: skipToContent }, 'Skip to content'),
+    h('a', { class: 'wordmark', href: '/', 'aria-label': 'Keyring home' }, mascot('hello'), 'Keyring'),
     opts.nav
-      ? h('nav', { class: 'topnav', 'aria-label': 'Main' }, link('/split', 'Split', 'split', 'sun'), link('/qr', 'QR codes', 'qr', 'bubblegum'), link('/privacy', 'Privacy', 'privacy'))
-      : null,
+      ? h(
+          'nav',
+          { class: 'topnav', 'aria-label': 'Main' },
+          link('/split', 'Split', 'split', 'sun'),
+          link('/qr', 'QR codes', 'qr', 'bubblegum'),
+          link('/guides', 'Guides', 'guides'),
+          link('/privacy', 'Privacy', 'privacy'),
+        )
+      : h('a', { class: 'topbar__quiet', href: '/split' }, quietLinkLabel(savedGroups().length)),
   );
 }
 
+/** One footer for the whole site. Inside a group, "Start your own group" replaces "Split". */
 export function footer(opts: { startLink?: boolean } = {}) {
   const ext = (href: string, label: string) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
   return h(
@@ -31,6 +60,7 @@ export function footer(opts: { startLink?: boolean } = {}) {
       { class: 'foot__links' },
       opts.startLink ? h('a', { href: '/split' }, 'Start your own group') : h('a', { href: '/split' }, 'Split'),
       h('a', { href: '/qr' }, 'QR codes'),
+      h('a', { href: '/qr/wifi' }, 'Wi-Fi QR codes'),
       h('a', { href: '/guides' }, 'Guides'),
       h('a', { href: '/privacy' }, 'How privacy works'),
       FEEDBACK_URL ? ext(FEEDBACK_URL, 'Feedback') : null,
@@ -41,7 +71,13 @@ export function footer(opts: { startLink?: boolean } = {}) {
   );
 }
 
+/**
+ * A full-page message (missing key, group gone, offline…).
+ * Callers pass only fixed strings: the title goes into document.title, so it must never
+ * contain group data (names, amounts) or anything from the address.
+ */
 export function messageScreen(pose: Pose, title: string, text: string, ...actions: Node[]) {
+  document.title = `${title} · Keyring Split`;
   return h(
     'main',
     { class: 'page' },
