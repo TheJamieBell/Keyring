@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchMember, parseQuickAdd } from './quickadd';
+import { closeMember, levenshtein, matchMember, parseQuickAdd } from './quickadd';
 import { parseAmount } from './money';
 
 const members = [
@@ -122,5 +122,72 @@ describe('quick add in other currencies', () => {
     expect(q('48 for Sam and Alex')).toMatchObject({ amount: 4800, currency: null });
     expect(q('pizza 2nd night 30')).toMatchObject({ amount: 3000, currency: null });
     expect(q('try 30 karting')).toMatchObject({ amount: 3000, currency: null });
+  });
+
+  describe('a payer who is not in the group', () => {
+    const crew = [
+      { id: 'me', name: 'Alex' },
+      { id: 'bob', name: 'Bob' },
+      { id: 'sam', name: 'Sam' },
+      { id: 'priya', name: 'Priya' },
+    ];
+    const q = (s: string, list = crew) => parseQuickAdd(s, list, 'me');
+
+    it('"20 taxi Bob paid" with no Bob: reports Bob and never picks me', () => {
+      const noBob = crew.filter((m) => m.id !== 'bob');
+      const d = q('20 taxi Bob paid', noBob);
+      expect(d.paidBy).not.toBe('me');
+      expect(d.paidBy).toBeNull();
+      expect(d.payerUnknown).toBe('Bob');
+      expect(d.unknown).toEqual(['Bob']);
+      expect(d.payerSuggest).toBeUndefined();
+      expect(d.title).toBe('Taxi');
+      expect(d.amount).toBe(2000);
+    });
+
+    it('"30 drinks paid by Bobby" suggests Bob', () => {
+      const d = q('30 drinks paid by Bobby');
+      expect(d.paidBy).not.toBe('me');
+      expect(d.payerUnknown).toBe('Bobby');
+      expect(d.unknown).toEqual(['Bobby']);
+      expect(d.payerSuggest).toBe('bob');
+      expect(d.title).toBe('Drinks');
+    });
+
+    it('"Saam paid 40" suggests Sam', () => {
+      const d = q('Saam paid 40');
+      expect(d.paidBy).not.toBe('me');
+      expect(d.payerUnknown).toBe('Saam');
+      expect(d.payerSuggest).toBe('sam');
+      expect(d.title).toBe('');
+      expect(d.amount).toBe(4000);
+    });
+
+    it('still reads a known payer at the end', () => {
+      const d = q('20 taxi Bob paid');
+      expect(d.paidBy).toBe('bob');
+      expect(d.payerUnknown).toBeUndefined();
+      expect(d.title).toBe('Taxi');
+    });
+
+    it('reads a two-word name', () => expect(p('Mary Jane paid 20 lunch').paidBy).toBe('mj'));
+
+    it('does not treat a lower-case word as a payer', () => {
+      const d = q('12 parking paid');
+      expect(d.payerUnknown).toBeUndefined();
+      expect(d.paidBy).toBeNull();
+    });
+  });
+
+  it('levenshtein counts edits', () => {
+    expect(levenshtein('kitten', 'sitting')).toBe(3);
+    expect(levenshtein('sam', 'sam')).toBe(0);
+  });
+
+  it('closeMember finds a near miss within 2 edits, and nothing on a tie or a far miss', () => {
+    expect(closeMember('Prya', members)?.id).toBe('priya');
+    expect(closeMember('Mary', members)?.id).toBe('mj');
+    expect(closeMember('Zebedee', members)).toBeNull();
+    expect(closeMember('Ja', [{ id: 'a', name: 'Jo' }, { id: 'b', name: 'Ja' }, { id: 'c', name: 'Ja' }])).toBeNull();
   });
 });

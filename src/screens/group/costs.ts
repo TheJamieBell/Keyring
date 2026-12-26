@@ -3,25 +3,26 @@
  * (who shares it and where each person stands), and the add/edit form.
  */
 import { netBalances, participants } from '../../core/balances';
-import { costView, coverage, type PersonStatus } from '../../core/insights';
+import { activityLog, costView, coverage, type PersonStatus } from '../../core/insights';
 import { CURRENCIES, convert, crossRate, digits, formatRate, impliedRate, type Rates } from '../../core/currency';
 import type { Expense, ForeignAmount, Group, Id } from '../../core/model';
 import { formatMoney, parseAmount, toInput } from '../../core/money';
 import { loadRates } from '../../sync/rates';
-import { newId } from '../../core/ops';
-import { parseQuickAdd } from '../../core/quickadd';
+import { newId, type ExpensePatch, type Op } from '../../core/ops';
+import { parseQuickAdd, type QuickAddDraft } from '../../core/quickadd';
 import { totalSpent } from '../../core/summary';
 import { h, replace, toast } from '../../ui/dom';
-import { openSheet } from '../../ui/sheet';
+import { openSheet, type Sheet } from '../../ui/sheet';
+import type { GroupSession } from '../../sync/session';
 import { track } from '../../analytics/track';
-import { initial, logOp, moneyOf, namer, type Ctx } from './ctx';
+import { initial, logOp, moneyOf, namer, unsavedCostIds, type Ctx } from './ctx';
 
 /** How many open costs the main screen shows before "See all costs". */
 export const COSTS_ON_HOME = 4;
 
 /* ---------- One row ---------- */
 
-export function costRow(ctx: Ctx, e: Expense, settled = false) {
+export function costRow(ctx: Ctx, e: Expense, settled = false, cov = coverage(ctx.session.group), unsaved = unsavedCostIds(ctx.session)) {
   const g = ctx.session.group;
   const me = ctx.me!;
   const money = moneyOf(g);
@@ -31,23 +32,27 @@ export function costRow(ctx: Ctx, e: Expense, settled = false) {
   const count = sharers.length;
   const people = count === ids.length ? 'everyone' : `${count} ${count === 1 ? 'person' : 'people'}`;
   const single = netBalances({ members: g.members, expenses: [e], settlements: [] }).get(me) ?? 0;
+  // Your share counts as paid once your payments cover it (oldest costs first).
+  const sharePaid = single < 0 && !(cov.get(e.id)?.has(me) ?? true);
   const badge = settled
     ? h('span', { class: 'badge' }, 'Settled')
     : single > 0
       ? h('span', { class: 'badge badge--owed' }, `You're owed ${money(single)}`)
-      : single < 0
-        ? h('span', { class: 'badge badge--owe' }, `Your share ${money(-single)}`)
-        : h('span', { class: 'badge' }, sharers.includes(me) ? 'Even' : 'Not in this one');
+      : sharePaid
+        ? h('span', { class: 'badge' }, 'Your share is paid')
+        : single < 0
+          ? h('span', { class: 'badge badge--owe' }, `Your share ${money(-single)}`)
+          : h('span', { class: 'badge' }, sharers.includes(me) ? 'Even' : 'Not in this one');
   return h(
     'button',
-    { type: 'button', class: 'row', onclick: () => costSheet(ctx, e.id) },
+    { type: 'button', class: 'row', 'data-k': `cost:${e.id}`, onclick: () => costSheet(ctx, e.id) },
     h('span', { class: 'row__icon', 'aria-hidden': 'true' }, initial(e.title)),
     h(
       'span',
       { class: 'row__main' },
       h('span', { class: 'row__title' }, e.title),
       h('span', { class: 'row__sub' }, `${who(e.paidBy)} paid${e.fx ? ` ${formatMoney(e.fx.amount, e.fx.currency)}` : ''} · ${people}`),
-      h('span', null, badge),
+      h('span', { class: 'row__badges' }, badge, unsaved.has(e.id) ? h('span', { class: 'unsaved' }, 'Not saved yet') : null),
     ),
     h('span', { class: 'row__amt' }, h('span', { class: 'money money--md' }, money(e.amount)), h('span', { class: 'row__chev', 'aria-hidden': 'true' }, '›')),
   );
@@ -71,10 +76,12 @@ export function allCostsSheet(ctx: Ctx) {
   const g = ctx.session.group;
   const money = moneyOf(g);
   const { open, settled } = sortCosts(ctx);
+  const cov = coverage(g);
+  const unsaved = unsavedCostIds(ctx.session);
   const sheet = openSheet(
     `All costs · ${money(totalSpent(g))}`,
-    open.length ? h('div', { class: 'section' }, h('h3', null, `Still being paid back (${open.length})`), h('div', { class: 'rows' }, open.map((e) => costRow(ctx, e)))) : null,
-    settled.length ? h('div', { class: 'section' }, h('h3', null, `Settled (${settled.length})`), h('div', { class: 'rows rows--quiet' }, settled.map((e) => costRow(ctx, e, true)))) : null,
+    open.length ? h('div', { class: 'section' }, h('h3', null, `Still being paid back (${open.length})`), h('div', { class: 'rows' }, open.map((e) => costRow(ctx, e, false, cov, unsaved)))) : null,
+    settled.length ? h('div', { class: 'section' }, h('h3', null, `Settled (${settled.length})`), h('div', { class: 'rows rows--quiet' }, settled.map((e) => costRow(ctx, e, true, cov, unsaved)))) : null,
     !g.expenses.length ? h('p', { class: 'muted' }, 'No costs yet.') : null,
   );
   // Opening a cost from here replaces this sheet.
@@ -146,6 +153,38 @@ export function costSheet(ctx: Ctx, id: string) {
       h('button', { type: 'button', class: 'btn btn--ghost btn--block', onclick: () => { sheet.close(); deleteCost(ctx, e); } }, 'Delete this cost'),
     ),
   );
+  watchCost(ctx, sheet, id, () => {});
+}
+
+/** "Ben deleted this cost just now." from the newest log line about it. */
+function deletedLine(ctx: Ctx, id: string): string {
+  const g = ctx.session.group;
+  const a = activityLog(g).find((x) => x.t === 'cost-deleted' && x.cost === id);
+  return a ? `${namer(g, ctx.me).who(a.by)} deleted this cost just now.` : 'This cost was deleted just now.';
+}
+
+/**
+ * Keep an open sheet about one cost in step with the live group. If the cost
+ * is deleted elsewhere the sheet says so and can't save it back; otherwise
+ * `changed` is told about the newer version.
+ */
+function watchCost(ctx: Ctx, sheet: Sheet, id: string, changed: (live: Expense) => void): { dead: () => boolean } {
+  let dead = false;
+  const check = () => {
+    if (dead) return;
+    const live = ctx.session.group.expenses.find((x) => x.id === id);
+    if (!live) {
+      dead = true;
+      const close = h('button', { type: 'button', class: 'btn btn--primary btn--block', onclick: () => sheet.close() }, 'Close');
+      replace(sheet.body, h('div', { class: 'cost-gone', role: 'status' }, h('p', null, deletedLine(ctx, id))), close);
+      close.focus({ preventScroll: true });
+      return;
+    }
+    changed(live);
+  };
+  const off = ctx.session.subscribe(check);
+  sheet.el.addEventListener('close', () => off());
+  return { dead: () => dead };
 }
 
 /** Delete straight away, with Undo, and log it. */
@@ -199,32 +238,89 @@ function symbolOf(code: string): string {
 
 /* ---------- Add or edit ---------- */
 
+/** What a half-typed new cost keeps if its sheet is closed. Memory only, one per group, never stored. */
+interface Draft {
+  quick: string;
+  amount: string;
+  cur: string;
+  bank: string;
+  title: string;
+  paidBy: Id | null;
+  payerPicked: boolean;
+  among: Id[];
+  mode: 'everyone' | 'only';
+}
+const drafts = new Map<string, Draft>();
+
+/**
+ * Wait to hear whether these ops reached the server. 'saved' once they're no
+ * longer pending; 'waiting' if saving is stuck (offline, full, failing) or slow.
+ */
+function outcome(session: GroupSession, ops: Op[]): Promise<'saved' | 'waiting'> {
+  return new Promise((resolve) => {
+    let off = () => {};
+    const timer = window.setTimeout(() => done('waiting'), 6000);
+    function done(r: 'saved' | 'waiting') {
+      window.clearTimeout(timer);
+      off();
+      resolve(r);
+    }
+    const check = () => {
+      if (!ops.some((op) => session.pending.includes(op))) return done('saved');
+      if (session.state === 'offline' || session.state === 'full' || session.state === 'error' || session.state === 'gone') done('waiting');
+    };
+    off = session.subscribe(check);
+    check();
+  });
+}
+
+const sameSet = (a: Iterable<Id>, b: Iterable<Id>) => [...a].sort().join(',') === [...b].sort().join(',');
+
 /**
  * One form: amount, what for, then "Paid by" and "Split between" as pills that
  * open to change them. The quick-add line at the top fills the same form.
+ *
+ * Editing sends only the fields you changed (patchExpense), so someone else's
+ * change to another field is kept. While the sheet is open it follows the live
+ * group: untouched fields update quietly, a field you're editing gets a notice,
+ * and a cost deleted elsewhere can't be saved back.
  */
 export function expenseSheet(ctx: Ctx, existing?: Expense) {
   const g = ctx.session.group;
   const me = ctx.me!;
   const money = moneyOf(g);
-  const { name } = namer(g, me);
+  const { name, who } = namer(g, me);
   const base = g.currency;
-  let cur = existing ? (existing.fx?.currency ?? base) : lastCurrency(g);
+  const groupId = ctx.session.id;
+  const draft = existing ? undefined : drafts.get(groupId);
+  // The version this edit started from. Untouched fields follow the live group.
+  const liveAtOpen = existing && g.expenses.find((x) => x.id === existing.id);
+  if (existing && !liveAtOpen) return void toast(deletedLine(ctx, existing.id));
+  let snap: Expense | undefined = liveAtOpen ? structuredClone(liveAtOpen) : undefined;
+  let cur = draft?.cur ?? (snap ? (snap.fx?.currency ?? base) : lastCurrency(g));
   let rates: Rates | null = null;
   let ratesFailed = false;
   const allIds = g.members.map((m) => m.id);
   // Pick up anyone who joined on another phone before this cost is saved.
   void ctx.session.refresh();
 
-  let paidBy: Id = existing?.paidBy ?? me;
-  let among = new Set<Id>(existing?.split.kind === 'equal' ? participants(existing.split, allIds) : allIds);
+  const splitOf = (e: Expense) => ({
+    among: new Set<Id>(e.split.kind === 'equal' ? participants(e.split, allIds) : allIds),
+    mode: (e.split.kind === 'equal' && !e.split.everyoneExcept ? 'only' : 'everyone') as 'everyone' | 'only',
+  });
+  let paidBy: Id | null = draft ? draft.paidBy : (snap?.paidBy ?? me);
+  let payerPicked = draft?.payerPicked ?? false;
+  let among = draft ? new Set<Id>(draft.among) : snap ? splitOf(snap).among : new Set<Id>(allIds);
   // 'everyone' = everyone now and anyone who joins later, minus anyone untoggled.
   // 'only' = exactly the people ticked.
-  let mode: 'everyone' | 'only' = existing?.split.kind === 'equal' && !existing.split.everyoneExcept ? 'only' : 'everyone';
+  let mode: 'everyone' | 'only' = draft?.mode ?? (snap ? splitOf(snap).mode : 'everyone');
 
-  const quick = h('input', { class: 'input', id: 'quick', type: 'text', placeholder: '48 dinner, everyone except Jo', autocomplete: 'off', enterkeyhint: 'done' });
+  const amountText = (e: Expense) => (e.fx ? toInput(e.fx.amount, digits(e.fx.currency)) : toInput(e.amount));
+  const bankText = (e: Expense) => (e.fx?.source === 'own' ? toInput(e.amount) : '');
+
+  const quick = h('input', { class: 'input', id: 'quick', type: 'text', placeholder: '48 dinner, everyone except Jo', autocomplete: 'off', enterkeyhint: 'done', value: draft?.quick ?? '' });
   const chips = h('div', { class: 'parsed', 'aria-live': 'polite' });
-  const amount = h('input', { class: 'input amount-input', id: 'amount', type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off', value: existing ? (existing.fx ? toInput(existing.fx.amount, digits(existing.fx.currency)) : toInput(existing.amount)) : '' });
+  const amount = h('input', { class: 'input amount-input', id: 'amount', type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off', enterkeyhint: 'next', value: draft?.amount ?? (snap ? amountText(snap) : '') });
   const currency = h(
     'select',
     { class: 'input currency-select', id: 'currency', 'aria-label': 'Currency' },
@@ -234,11 +330,36 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
   const wrap = h('div', { class: 'money-wrap' }, amount);
   // Shown for other currencies: what it comes to in the group's currency, and the bank's figure if they have it.
   const fxNote = h('p', { class: 'small muted', 'aria-live': 'polite' });
-  const bank = h('input', { class: 'input', id: 'bank', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: existing?.fx?.source === 'own' ? toInput(existing.amount) : '' });
+  const bank = h('input', { class: 'input', id: 'bank', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: draft?.bank ?? (snap ? bankText(snap) : '') });
   const bankField = h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'bank' }, `What it cost in ${base}, if your bank shows it`), bank, h('p', { class: 'small muted' }, 'Use this to match your statement exactly. Otherwise we use the European Central Bank rate.'));
   const fxBox = h('div', { class: 'stack fx-box' }, fxNote, bankField);
-  const title = h('input', { class: 'input', id: 'title', type: 'text', maxlength: 60, placeholder: 'Dinner, taxi, tickets…', autocomplete: 'off', value: existing?.title ?? '' });
+  const title = h('input', { class: 'input', id: 'title', type: 'text', maxlength: 60, placeholder: 'Dinner, taxi, tickets…', autocomplete: 'off', enterkeyhint: 'next', value: draft?.title ?? snap?.title ?? '' });
   const error = h('p', { class: 'error-text', role: 'alert' });
+  // Someone else changed a field you're editing: said here, above the save button.
+  const notice = h('div', { class: 'edit-notice', role: 'status' });
+  amount.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      title.focus();
+    }
+  });
+
+  // What the form started with, to tell which fields you've changed.
+  const start = {
+    amount: amount.value,
+    cur,
+    bank: bank.value,
+    title: title.value.trim(),
+    paidBy,
+    among: new Set(among),
+    mode,
+  };
+  const dirty = {
+    amount: () => amount.value !== start.amount || cur !== start.cur || bank.value !== start.bank,
+    title: () => title.value.trim() !== start.title,
+    paidBy: () => paidBy !== start.paidBy,
+    split: () => mode !== start.mode || !sameSet(among, start.among),
+  };
 
   // "Paid by" pill and its panel
   const payerPill = h('button', { type: 'button', class: 'pill-btn', 'aria-expanded': 'false', 'aria-controls': 'payer-panel' });
@@ -267,12 +388,12 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
   };
 
   const draw = () => {
-    replace(payerPill, h('span', { class: 'pill-btn__k' }, 'Paid by'), h('b', null, paidBy === me ? 'You' : name(paidBy)), h('span', { 'aria-hidden': 'true' }, '▾'));
+    replace(payerPill, h('span', { class: 'pill-btn__k' }, 'Paid by'), h('b', null, paidBy === null ? 'Pick who paid' : paidBy === me ? 'You' : name(paidBy)), h('span', { 'aria-hidden': 'true' }, '▾'));
     replace(splitPill, h('span', { class: 'pill-btn__k' }, 'Split between'), h('b', null, splitLabel()), h('span', { 'aria-hidden': 'true' }, '▾'));
     replace(
       payerPanel,
       g.members.map((m) =>
-        h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(paidBy === m.id), onclick: () => { paidBy = m.id; toggle(payerPill, payerPanel); draw(); } }, m.id === me ? `${m.name} (you)` : m.name),
+        h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(paidBy === m.id), onclick: () => { paidBy = m.id; payerPicked = true; clearPayerChip(); toggle(payerPill, payerPanel); draw(); } }, m.id === me ? `${m.name} (you)` : m.name),
       ),
     );
     const all = mode === 'everyone';
@@ -308,7 +429,7 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
     const own = bank.value.trim() ? parseAmount(bank.value) : null;
     if (bank.value.trim() && !own) return { amount: null, problem: `Type what it cost in ${base} like 41.30, or leave it empty.` };
     if (own) return { amount: own, fx: { currency: cur, amount: foreign, rate: impliedRate(foreign, cur, own, base), source: 'own' } };
-    const kept = existing?.fx?.currency === cur && existing.fx.source === 'ecb' ? existing.fx : null;
+    const kept = snap?.fx?.currency === cur && snap.fx.source === 'ecb' ? snap.fx : null;
     if (kept) return { amount: convert(foreign, cur, base, kept.rate), fx: { ...kept, amount: foreign } };
     const rate = rates && crossRate(rates, cur, base);
     if (!rate) return { amount: null, problem: ratesFailed ? `We couldn't get today's exchange rates. Type what it cost in ${base} below.` : 'Getting today’s exchange rate…' };
@@ -337,23 +458,57 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
     draw();
   }
 
+  /* Quick add: names it can't place are shown, and a payer it can't place is never "you". */
+  let payerChip: HTMLElement[] = [];
+  function clearPayerChip() {
+    payerChip.forEach((x) => x.remove());
+    payerChip = [];
+  }
+  function drawChips(d: QuickAddDraft) {
+    payerChip = [];
+    const items: HTMLElement[] = [];
+    for (const u of d.unknown) {
+      const chip = h('span', { class: 'badge badge--owe' }, `Who's ${u}? Not in this group`);
+      items.push(chip);
+      if (u !== d.payerUnknown) continue;
+      payerChip.push(chip);
+      if (d.payerSuggest) {
+        const id = d.payerSuggest;
+        const btn = h('button', { type: 'button', class: 'btn btn--sm suggest-btn', onclick: () => {
+          paidBy = id;
+          payerPicked = true;
+          clearPayerChip();
+          draw();
+          payerPill.focus();
+        } }, `Did you mean ${name(id)}?`);
+        items.push(btn);
+        payerChip.push(btn);
+      }
+    }
+    replace(chips, items);
+  }
+
   quick.addEventListener('input', () => {
     const d = parseQuickAdd(quick.value, g.members, me, base);
     // A typed currency ("€48", "£12") picks it; a plain number keeps whichever is picked.
     if (d.currency && d.currency !== cur) setCurrency(d.currency);
     if (d.amount !== null) amount.value = toInput(d.amount, digits(d.currency ?? cur));
     if (d.title) title.value = d.title;
-    paidBy = d.paidBy ?? me;
+    if (d.payerUnknown) {
+      if (!payerPicked) paidBy = null;
+    } else if (d.paidBy) paidBy = d.paidBy;
+    else if (!payerPicked) paidBy = me;
     among = new Set(d.among);
     mode = d.mode === 'only' ? 'only' : 'everyone';
     draw();
-    replace(chips, d.unknown.map((u) => h('span', { class: 'badge badge--owe' }, `Who's ${u}? Not in this group`)));
+    drawChips(d);
   });
+  if (draft?.quick) drawChips(parseQuickAdd(draft.quick, g.members, me, base));
 
   const save = h('button', { type: 'submit', class: 'btn btn--primary btn--lg btn--block' }, existing ? 'Save changes' : 'Add it');
   const form = h(
     'form',
-    { class: 'stack', novalidate: true },
+    { class: 'stack cost-form', novalidate: true },
     existing
       ? null
       : h('div', { class: 'field quick-field' }, h('label', { class: 'field__label', for: 'quick' }, 'Quick add: type it like you’d say it'), quick, chips),
@@ -362,12 +517,16 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
     h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'title' }, 'What for'), title),
     h('div', { class: 'stack' }, payerPill, payerPanel, splitPill, splitPanel, each),
     error,
-    save,
+    h('div', { class: 'sheet-foot' }, notice, save),
   );
   setCurrency(cur);
 
+  let saved = false;
+  let watch: { dead: () => boolean } = { dead: () => false };
+
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
+    if (watch.dead()) return;
     const c = converted();
     const pence = c.amount;
     const t = title.value.trim() || 'Something';
@@ -380,6 +539,11 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
       return amount.focus();
     }
     if (pence > 10_000_000) return void (error.textContent = 'That looks too big. Check the amount.');
+    if (paidBy === null) {
+      if (payerPanel.hidden) toggle(payerPill, payerPanel);
+      error.textContent = 'Who paid? Pick them from the list.';
+      return payerPill.focus();
+    }
     if (among.size === 0) {
       if (splitPanel.hidden) toggle(splitPill, splitPanel);
       return void (error.textContent = 'Pick at least one person to split it between.');
@@ -393,26 +557,137 @@ export function expenseSheet(ctx: Ctx, existing?: Expense) {
     const split: Expense['split'] = isEveryone
       ? { kind: 'equal', among: latest.filter((id) => among.has(id) || !known.has(id)), everyoneExcept: allIds.filter((id) => !among.has(id)) }
       : { kind: 'equal', among: allIds.filter((id) => among.has(id)) };
-    const expense: Expense = {
-      id: existing?.id ?? newId(),
-      title: t,
-      amount: pence,
-      paidBy,
-      split,
-      createdAt: existing?.createdAt ?? now,
-      createdBy: existing?.createdBy ?? me,
-      updatedAt: now,
-      ...(c.fx ? { fx: c.fx } : {}),
-    };
-    ctx.session.update(
-      { t: 'putExpense', expense },
-      logOp(me, { t: existing ? 'cost-edited' : 'cost-added', cost: expense.id, title: t, amount: pence }),
-    );
-    track(existing ? 'cost_edited' : quick.value.trim() ? 'cost_added_quick' : 'cost_added_form');
-    sheet.close();
-    toast(existing ? `Saved ${t}.` : `Added ${t}, ${money(pence)}.`);
+
+    const stuckBefore = !navigator.onLine || (ctx.session.state !== 'saved' && ctx.session.state !== 'saving');
+    let ops: Op[];
+    let id: string;
+    if (snap) {
+      // Only what you changed, so a change someone else made to another field survives.
+      const fields: ExpensePatch = {};
+      if (dirty.title()) fields.title = t;
+      if (dirty.amount()) {
+        fields.amount = pence;
+        fields.fx = c.fx;
+      }
+      if (dirty.paidBy()) fields.paidBy = paidBy;
+      if (dirty.split()) fields.split = split;
+      saved = true;
+      sheet.close();
+      if (!Object.keys(fields).length) return void toast('Nothing changed.');
+      id = snap.id;
+      const shownTitle = fields.title ?? ctx.session.group.expenses.find((x) => x.id === id)?.title ?? t;
+      const shownAmount = fields.amount ?? ctx.session.group.expenses.find((x) => x.id === id)?.amount ?? pence;
+      ops = [{ t: 'patchExpense', id, fields, at: now }, logOp(me, { t: 'cost-edited', cost: id, title: shownTitle, amount: shownAmount })];
+      track('cost_edited');
+      ctx.view.justSaved = { id, until: now + 1400, focus: true };
+      ctx.session.update(...ops);
+      void tellOutcome(shownTitle, shownAmount, 'Updated');
+    } else {
+      const expense: Expense = {
+        id: newId(),
+        title: t,
+        amount: pence,
+        paidBy,
+        split,
+        createdAt: now,
+        createdBy: me,
+        updatedAt: now,
+        ...(c.fx ? { fx: c.fx } : {}),
+      };
+      id = expense.id;
+      ops = [{ t: 'putExpense', expense }, logOp(me, { t: 'cost-added', cost: id, title: t, amount: pence })];
+      track(quick.value.trim() ? 'cost_added_quick' : 'cost_added_form');
+      saved = true;
+      drafts.delete(groupId);
+      ctx.view.justSaved = { id, until: now + 1400, focus: true };
+      ctx.session.update(...ops);
+      sheet.close();
+      void tellOutcome(t, pence, 'Added');
+    }
+
+    /** "Added" only once it's really saved; otherwise say it's on this device. */
+    async function tellOutcome(what: string, p: number, verb: 'Added' | 'Updated') {
+      const r = stuckBefore ? 'waiting' : await outcome(ctx.session, ops);
+      if (r === 'saved') toast(`${verb} ${what}, ${money(p)}.`);
+      else toast(`${what}, ${money(p)} is on this device. It saves when you're back online.`);
+    }
   });
 
   const sheet = openSheet(existing ? `Edit ${existing.title}` : 'Add a cost', form);
+
+  sheet.el.addEventListener('close', () => {
+    if (saved) {
+      // The sheet hands focus back to what opened it; the new row is the better place.
+      const js = ctx.view.justSaved;
+      const row = js && ctx.root.querySelector<HTMLElement>(`[data-k="${CSS.escape(`cost:${js.id}`)}"]`);
+      if (row) row.focus({ preventScroll: true });
+      return;
+    }
+    if (existing || watch.dead()) return;
+    const isDirty = !!(quick.value.trim() || amount.value.trim() || title.value.trim() || bank.value.trim()) || paidBy !== me || mode !== 'everyone' || among.size !== allIds.length;
+    if (!isDirty) return void drafts.delete(groupId);
+    drafts.set(groupId, { quick: quick.value, amount: amount.value, cur, bank: bank.value, title: title.value, paidBy, payerPicked, among: [...among], mode });
+    toast('Cost not saved yet.', { label: 'Reopen', run: () => expenseSheet(ctx) });
+  });
+
+  if (snap) {
+    const editedBy = (id: string) => {
+      const a = activityLog(ctx.session.group).find((x) => x.t === 'cost-edited' && x.cost === id);
+      return a ? who(a.by) : 'Someone';
+    };
+    const notices = new Map<string, string>();
+    watch = watchCost(ctx, sheet, snap.id, (live) => {
+      const was = snap!;
+      const by = editedBy(live.id);
+      const lname = namer(ctx.session.group, me).name;
+      const amountChanged = live.amount !== was.amount || JSON.stringify(live.fx ?? null) !== JSON.stringify(was.fx ?? null);
+      const titleChanged = live.title !== was.title;
+      const payerChanged = live.paidBy !== was.paidBy;
+      const splitChanged = JSON.stringify(live.split) !== JSON.stringify(was.split);
+      if (!amountChanged && !titleChanged && !payerChanged && !splitChanged) return;
+      const next = { ...was };
+      if (amountChanged) {
+        if (dirty.amount()) notices.set('amount', `${by} changed the amount to ${money(live.amount)} while you were editing.`);
+        else {
+          // Quietly follow their change to a field you haven't touched.
+          next.amount = live.amount;
+          if (live.fx) next.fx = live.fx;
+          else delete next.fx;
+          amount.value = start.amount = amountText(live);
+          bank.value = start.bank = bankText(live);
+          start.cur = live.fx?.currency ?? base;
+          setCurrency(start.cur);
+        }
+      }
+      if (titleChanged) {
+        if (dirty.title()) notices.set('title', `${by} renamed it to ${live.title} while you were editing.`);
+        else {
+          next.title = live.title;
+          title.value = start.title = live.title;
+        }
+      }
+      if (payerChanged) {
+        if (dirty.paidBy()) notices.set('paidBy', `${by} changed who paid to ${live.paidBy === me ? 'you' : lname(live.paidBy)} while you were editing.`);
+        else {
+          next.paidBy = live.paidBy;
+          paidBy = start.paidBy = live.paidBy;
+        }
+      }
+      if (splitChanged) {
+        if (dirty.split()) notices.set('split', `${by} changed who shares it while you were editing.`);
+        else {
+          next.split = live.split;
+          const sp = splitOf(live);
+          among = sp.among;
+          start.among = new Set(sp.among);
+          mode = start.mode = sp.mode;
+        }
+      }
+      snap = next;
+      draw();
+      replace(notice, [...notices.values()].map((text) => h('p', null, text)));
+    });
+  }
+
   (existing ? amount : quick).focus();
 }

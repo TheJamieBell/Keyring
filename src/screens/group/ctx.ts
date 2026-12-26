@@ -15,6 +15,28 @@ export interface Ctx {
   go: (path: string) => void;
   /** Redraw the current screen. */
   redraw: () => void;
+  /**
+   * What the screen remembers between redraws, in memory only (never stored,
+   * never sent). Lets a redraw show what changed without losing your place.
+   */
+  view: ViewMemory;
+}
+
+export interface ViewMemory {
+  /** A cost this device just added or edited: its row is tinted, scrolled to and focused once. */
+  justSaved?: { id: string; until: number; focus: boolean };
+  /** Newest activity time already shown, for the "what changed" line. Unset until the first draw. */
+  lastSeenActivityAt?: number;
+  /** The "what changed" line currently showing, and when it goes. */
+  changed?: { text: string; until: number; fresh: boolean };
+  /** The hero figure last drawn, so a change can be marked. */
+  hero?: string;
+  /** Once the creator's "Send the link" card has gone, it never comes back this visit. */
+  shareFirstDone?: boolean;
+  /** The all-square mascot has had its one swing. */
+  swung?: boolean;
+  /** The interactive element (by data-k) last used on the group screen, to put focus back after a sheet. */
+  lastKey?: string;
 }
 
 /** Distributive Omit, so each Activity variant keeps its own fields. */
@@ -38,4 +60,19 @@ export function namer(g: Group, me: Id | undefined) {
 
 export function initial(name: string) {
   return [...name.trim()][0]?.toUpperCase() ?? '?';
+}
+
+/**
+ * Costs with an edit that hasn't reached the server, while saving is stuck
+ * (offline, full or failing). During a normal quick save this is empty, so
+ * rows don't flicker "Not saved yet" on every add.
+ */
+export function unsavedCostIds(session: GroupSession): Set<string> {
+  if (session.state === 'saved' || session.state === 'saving') return new Set();
+  const ids = new Set<string>();
+  for (const op of session.pending) {
+    if (op.t === 'putExpense') ids.add(op.expense.id);
+    else if (op.t === 'patchExpense') ids.add(op.id);
+  }
+  return ids;
 }
