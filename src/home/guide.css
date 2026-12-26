@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Guides, the guides hub and the 404 page.
+   Loaded after home.css (src/home/guide.ts, src/home/simple.ts), so it can refine
+   the shared look without restyling the shared parts (header, footer, .tag, .btn).
+   Tokens the homepage may add later are used with fallbacks.
+   ========================================================================== */
+
+/* ---------- Pages that should fill the screen (404): footer sits at the bottom ---------- */
+.page-solo { min-height: 100dvh; display: flex; flex-direction: column; }
+.page-solo main { flex: 1; }
+
+/* ---------- Breadcrumbs ---------- */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-bottom: -10px; font-size: 0.9375rem; color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.crumbs a:hover { color: var(--ink); }
+
+/* ==========================================================================
+   Guide pages
+   ========================================================================== */
+.guide { gap: 48px; padding-block: 8px 24px; }
+.guide h1 { font-size: var(--t-h1, clamp(2.4rem, 8vw, 3.75rem)); }
+.guide h2 { font-size: var(--t-h2, clamp(1.6rem, 4.5vw, 2.1rem)); }
+.guide__intro { line-height: 1.5; }
+/* Ruled rows run the full width of the column; only running text keeps the 64ch measure */
+.guide__steps li, .guide__lines li, .guide__more li, .guide .faq details { max-width: none; }
+
+/* The tool's colour carries every button on the page */
+.guide .btn--primary { --bg: var(--c); }
+
+/* Top call to action: the button, with its note beside it (or under it on a phone) */
+.guide__start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
+.guide__start .guide__note { margin-left: 0; }
+@media (max-width: 480px) {
+  .guide__start { flex-direction: column; align-items: flex-start; }
+}
+
+/* Steps: numbered squares in the tool's colour (home.css draws them) with roomier rows */
+.guide__steps li { padding: 16px 0; }
+.guide__steps h3 { padding-top: 10px; letter-spacing: -0.02em; }
+
+/* Worked example: a flat receipt, not a card */
+.guide__example {
+  gap: 12px;
+  padding: 18px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: 2px dashed var(--line);
+  border-bottom: 2px dashed var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.guide__example h2 { margin-top: 0; font-size: clamp(1.3rem, 3.6vw, 1.5rem); }
+.guide__example .guide__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.guide__lines li { padding: 10px 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+.guide__result { display: flex; align-items: flex-start; gap: 10px; padding-top: 6px; font: 800 1.125rem/1.35 var(--font-display); letter-spacing: -0.01em; }
+.guide__result svg { flex: none; width: 20px; height: 20px; margin-top: 3px; }
+
+/* Tips: plain list, tidier bullets */
+.guide__tips { gap: 10px; }
+.guide__tips li::marker { color: var(--muted); }
+
+/* Closing call to action: a real tool tag */
+.guide__tag { display: grid; }
+.guide .tag__name { margin-top: 0; font-size: clamp(1.6rem, 4.5vw, 2rem); }
+.guide .tag p { max-width: 40ch; }
+
+/* More guides: same tool first, then the hub */
+.guide__more h2 { font-size: 1.375rem; letter-spacing: -0.02em; }
+.guide__more ul { border-top: var(--b) solid var(--line); }
+.guide__more li { border-bottom: 2px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.guide__more a { width: 100%; min-height: 52px; padding-block: 8px; text-decoration: none; }
+.guide__more a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.guide__more .guide__all a::after { content: '→'; margin-left: 8px; font-family: var(--font-display); }
+
+/* ==========================================================================
+   Guides hub (/guides)
+   ========================================================================== */
+.hub { display: grid; gap: 48px; max-width: 860px; padding-block: 8px 24px; }
+.hub__head { display: grid; gap: 14px; padding-top: 16px; }
+.hub__head h1 { font-size: var(--t-h1, clamp(2.6rem, 9vw, 4.25rem)); letter-spacing: -0.045em; line-height: 0.95; }
+.hub__lede { font-size: clamp(1.0625rem, 2.4vw, 1.2rem); color: var(--muted); max-width: 40em; }
+
+.hub__section h2 { display: flex; align-items: stretch; gap: 12px; margin-bottom: 16px; font-size: var(--t-h2, clamp(1.75rem, 4.5vw, 2.4rem)); letter-spacing: -0.035em; }
+.hub__section h2::before { content: ''; flex: none; width: 14px; border: var(--b) solid var(--line); border-radius: 4px; background: var(--c); }
+
+.hub__list { list-style: none; margin: 0; padding: 0; border-top: var(--b) solid var(--line); }
+.hub__list li { border-bottom: 2px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.hub__item {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 28px; column-gap: 16px; row-gap: 4px; align-items: center;
+  min-height: 64px; padding: 16px 4px 16px 26px; color: var(--ink); text-decoration: none;
+}
+/* The tool's colour as a strip on the left of each row */
+.hub__item::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 6px; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 1.5px var(--line); }
+.hub__title { grid-column: 1; font: 800 1.2rem/1.2 var(--font-display); letter-spacing: -0.02em; text-wrap: pretty; }
+.hub__desc { grid-column: 1; color: var(--muted); max-width: 62ch; }
+.hub__item::after {
+  content: '→'; grid-column: 2; grid-row: 1 / span 2; justify-self: end;
+  font: 800 1.5rem/1 var(--font-display); opacity: 0; transform: translateX(-6px);
+  transition: opacity 120ms ease-out, transform 160ms var(--spring);
+}
+.hub__item:hover::after, .hub__item:focus-visible::after { opacity: 1; transform: none; }
+.hub__item:hover .hub__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.hub__item:focus-visible { outline-offset: 0; }
+@media (hover: none) { .hub__item::after { opacity: 0.6; transform: none; } }
+@media (max-width: 480px) { .hub__item { grid-template-columns: minmax(0, 1fr) 16px; column-gap: 10px; padding-left: 22px; } .hub__item::after { font-size: 1.25rem; } }
+
+/* ==========================================================================
+   404
+   ========================================================================== */
+.lost { display: grid; gap: 40px; padding-block: 12px 8px; }
+.lost__hero { display: flex; align-items: center; gap: clamp(14px, 4vw, 40px); padding-top: 8px; }
+.lost__art { flex: none; width: clamp(78px, 20vw, 128px); height: auto; overflow: visible; }
+.lost__swing { transform-box: view-box; transform-origin: 70px 64px; animation: lost-wobble 4s ease-in-out 400ms 2; }
+@keyframes lost-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(7deg); }
+  70% { transform: rotate(-5deg); }
+}
+.lost__copy { display: grid; gap: 12px; min-width: 0; }
+.lost h1 { font-size: var(--t-h1, clamp(2.25rem, 8vw, 4rem)); letter-spacing: -0.045em; line-height: 0.95; }
+.lost__lede { font-size: clamp(1.0625rem, 2.4vw, 1.25rem); color: var(--muted); }
+
+.lost__tags { grid-template-columns: minmax(0, 1fr); }
+.lost__tags .btn--primary { --bg: var(--c); }
+@media (min-width: 760px) {
+  .lost__tags { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Two tags side by side on a tablet leave too little room beside the picture: put it underneath */
+@media (min-width: 760px) and (max-width: 1079px) {
+  .lost__tags .tag { grid-template-columns: minmax(0, 1fr); }
+  .lost__tags .tag__demo { justify-self: start; }
+}
+
+.lost__more { display: grid; gap: 32px; }
+@media (min-width: 760px) { .lost__more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; } }
+.lost__more h2 { font-size: 1.375rem; letter-spacing: -0.02em; margin-bottom: 10px; }
+.lost__note { padding-top: 16px; border-top: var(--b) solid var(--line); }
+.lost__note p { color: var(--muted); max-width: 52ch; }
+.lost__guides { padding-top: 16px; border-top: var(--b) solid var(--line); }
+.lost__guides ul { list-style: none; margin: 0; padding: 0; }
+.lost__guides li + li { border-top: 2px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.lost__guides a { display: flex; align-items: center; min-height: 48px; padding-block: 6px; font-weight: 700; text-decoration: none; }
+.lost__guides a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lost__all { margin: 0; }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lost__swing { animation: none; }
+  .hub__item::after { transition: none; }
+}

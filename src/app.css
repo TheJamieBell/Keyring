@@ -8,7 +8,7 @@
 [hidden] { display: none !important; }
 
 /* Nothing may push the page wider than the phone: long names truncate or wrap instead. */
-html, body { overflow-x: hidden; }
+html, body { overflow-x: hidden; overflow-x: clip; }
 .page > *, .sheet__body > *, .band > *, .stack > *, .field > * { min-width: 0; }
 .band__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .band__name { min-width: 0; overflow: hidden; }
@@ -49,7 +49,7 @@ html, body { overflow-x: hidden; }
   border: var(--border-thin) solid var(--line); border-radius: 12px;
   background: var(--card); font-size: 1.5rem; cursor: pointer; padding: 0;
 }
-.emoji-btn[aria-pressed='true'] { background: var(--group); box-shadow: 3px 3px 0 var(--shadow); transform: translate(-2px, -2px); }
+.emoji-btn[aria-pressed='true'] { background: var(--group); box-shadow: 3px 3px 0 var(--shadow), 3px 3px 0 1.5px var(--shadow-edge, transparent); transform: translate(-2px, -2px); }
 .swatch {
   width: 44px; height: 44px; border-radius: 50%; padding: 0; cursor: pointer;
   border: var(--border) solid var(--line); background: var(--c);
@@ -135,7 +135,7 @@ button.row:hover { background: var(--paper-2); }
   background: var(--card); color: var(--ink); font: 800 1rem var(--font-display);
   cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.toggle[aria-pressed='true'] { background: var(--group); color: var(--on-colour); box-shadow: 3px 3px 0 var(--shadow); }
+.toggle[aria-pressed='true'] { background: var(--group); color: var(--on-colour); box-shadow: 3px 3px 0 var(--shadow), 3px 3px 0 1.5px var(--shadow-edge, transparent); }
 .toggle--none { border-style: dashed; color: var(--ink-2); }
 .amount-input { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; font-variant-numeric: tabular-nums; }
 .money-wrap { position: relative; }
@@ -280,15 +280,45 @@ button.row:hover { background: var(--paper-2); }
 .fold--more .rows { margin-bottom: var(--s2); }
 
 /* ---------- Create screen: how it works, FAQ, guides ---------- */
-.about { padding-top: var(--s5); border-top: var(--border-thin) dashed var(--ink-2); }
-.about__steps { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s2); }
+.about { padding-top: var(--s5); border-top: var(--border-thin) dashed var(--ink-2); gap: var(--s4); }
+.about h2 { font-size: clamp(1.6rem, 4.5vw, 2.25rem); letter-spacing: -0.03em; margin-top: var(--s4); }
+.about > h2:first-child { margin-top: 0; }
 .about__guides { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s2); }
 .about__guides a { font-weight: 700; color: var(--ink); }
-.about__list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s1); }
-.about__example h3 { font-size: 1rem; margin: 0; }
-.about .fold > summary { font-size: 1rem; }
+
+/* Steps: a flat numbered list, the same look as the guide steps */
+.about__steps { counter-reset: step; list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: var(--border) solid var(--line); }
+.about__steps li { counter-increment: step; position: relative; min-height: 76px; padding: 16px 0 16px 60px; border-bottom: var(--border-thin) solid color-mix(in srgb, var(--line) 30%, transparent); color: var(--ink-2); }
+.about__steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 16px; width: 44px; height: 44px; display: grid; place-items: center;
+  background: var(--sun); color: var(--on-colour); border: var(--border) solid var(--line); border-radius: var(--radius-sm);
+  font: 800 1.25rem/1 var(--font-display);
+}
+.about__steps b { display: block; color: var(--ink); font: 800 1.125rem/1.3 var(--font-display); letter-spacing: -0.015em; padding-top: 1px; }
+
+/* Worked example: a receipt (dashed rules, figures in line), not a card */
+.about__example { gap: var(--s3); padding: var(--s4) 0; border-top: var(--border-thin) dashed var(--line); border-bottom: var(--border-thin) dashed var(--line); font-variant-numeric: tabular-nums; }
+.about__example > h2 { margin-top: 0; font-size: clamp(1.3rem, 3.6vw, 1.5rem); }
+.about__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.about__list li { padding: var(--s2) 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+.about__example h3 { font-size: 1.125rem; margin: var(--s2) 0 0; }
+/* To settle up: the answer, in bold, each transfer led by an arrow */
+.about__example ol.about__list li { display: flex; align-items: baseline; gap: 10px; font: 800 1.125rem/1.35 var(--font-display); letter-spacing: -0.01em; border-bottom-style: solid; border-bottom-width: var(--border-thin); }
+.about__example ol.about__list li::before { content: '→'; flex: none; }
+
+/* Questions: one flat ruled list, as everywhere else on the site (folds inside groups keep their box) */
+.about .fold { border: 0; border-radius: 0; background: none; padding: 0; border-bottom: var(--border-thin) solid color-mix(in srgb, var(--line) 30%, transparent); }
+.about .fold:first-child { border-top: var(--border) solid var(--line); }
+.about .stack:has(> .fold) { gap: 0; }
+.about .fold > summary { min-height: 56px; padding: 10px 0; font: 800 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; gap: var(--s4); }
+.about .fold > summary::after { content: '+'; flex: none; font: 800 1.5rem/1 var(--font-display); transition: transform var(--fast) ease-out; }
+.about .fold[open] > summary::after { content: '+'; transform: rotate(45deg); }
+.about .fold[open] { padding-bottom: var(--s4); }
+.about .fold p { max-width: 62ch; }
 
 .create .lede { color: var(--ink-2); font-weight: 600; margin-top: calc(-1 * var(--s1)); }
+.field .field__label--big, .field__label.field__label--big { font: 800 1.5rem/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+.create__next { margin-top: calc(-1 * var(--s1)); text-align: center; }
 
 /* Currency next to the amount */
 .amount-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2); align-items: stretch; }
@@ -301,7 +331,20 @@ button.row:hover { background: var(--paper-2); }
 .topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-weight: 700; color: var(--ink); text-decoration: none; text-decoration-thickness: 4px; text-underline-offset: 8px; }
 .topnav a:hover { text-decoration-line: underline; }
 .topnav a[aria-current='page'] { text-decoration-line: underline; text-decoration-color: var(--c, var(--line)); }
-.foot { --ink: #1c1814; --line: #1c1814; --ink-2: #3d342a; --sun: #fffcf4; --paper: #ffc53d; --on-colour: #1c1814; display: grid; gap: var(--s2); justify-content: stretch; text-align: left; padding: var(--s4) var(--s4) var(--s5); background: #ffc53d; color: var(--ink); border: var(--border) solid var(--line); border-radius: var(--radius); }
+.foot { --ink: #1c1814; --line: #1c1814; --ink-2: #3d342a; --sun: #fffcf4; --paper: #ffc53d; --on-colour: #1c1814; --focus: #2f6bff; display: grid; gap: var(--s2); justify-content: stretch; text-align: left; background: #ffc53d; color: var(--ink); }
+/* A full-bleed band like the site footer: edge to edge, ruled on top, text lined up with the page */
+.foot {
+  margin-top: var(--s5);
+  margin-inline: calc(50% - 50vw);
+  padding-block: var(--s5) var(--s6);
+  padding-inline: max(16px, calc(50vw - 50%));
+  border: 0; border-top: var(--border) solid var(--line); border-radius: 0;
+}
+/* Last thing on the page: run the band to the bottom edge, past the page's own bottom padding */
+.page:not(.page--with-bar) > .foot:last-child {
+  margin-bottom: calc(-1 * (var(--s7) + env(safe-area-inset-bottom, 0px)));
+  padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+}
 .foot__logo { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font: 800 1.25rem var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; justify-self: start; }
 .foot__logo .mascot, .foot__logo img { width: 24px; display: block; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 0 var(--s2); margin-left: -8px; }

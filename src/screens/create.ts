@@ -17,6 +17,8 @@ import GUIDES from '../../scripts/guides.json';
 import { groupSizeBucket } from '../analytics/events';
 import { track, trackOnce } from '../analytics/track';
 
+const SUBMIT_LABEL = 'Seal it and get the link';
+
 export function renderCreate(root: HTMLElement, go: (path: string, state?: unknown) => void) {
   trackOnce('split_create_view');
   let emoji = GROUP_EMOJI[0]!;
@@ -24,12 +26,12 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   const others: string[] = [];
   setGroupColour(colour);
 
-  const nameInput = h('input', { class: 'input input--quick', id: 'group-name', type: 'text', placeholder: 'Lisbon weekend', maxlength: 60, autocomplete: 'off', required: true });
+  const nameInput = h('input', { class: 'input input--quick', id: 'group-name', type: 'text', placeholder: 'Lisbon weekend, house bills…', maxlength: 60, autocomplete: 'off', required: true });
   const youInput = h('input', { class: 'input', id: 'your-name', type: 'text', placeholder: 'Your name', maxlength: 30, autocomplete: 'off', required: true });
   const personInput = h('input', { class: 'input', id: 'person-name', type: 'text', placeholder: 'Add a name', maxlength: 30, autocomplete: 'off', enterkeyhint: 'enter' });
   const peopleList = h('div', { class: 'people', 'aria-live': 'polite' });
   const error = h('p', { class: 'error-text', role: 'alert' });
-  const submit = h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'submit' }, 'Seal it');
+  const submit = h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'submit' }, SUBMIT_LABEL);
 
   const emojiPicker = h('div', { class: 'picker', role: 'group', 'aria-label': 'Emoji' });
   // The currency balances are worked out in. Costs in other currencies are converted into it.
@@ -97,9 +99,9 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
   const form = h(
     'form',
     { class: 'stack create', novalidate: true },
-    h('label', { for: 'group-name' }, h('h1', null, ABOUT.title)),
+    h('h1', null, ABOUT.title),
     h('p', { class: 'lede' }, ABOUT.lede),
-    nameInput,
+    h('div', { class: 'field' }, h('label', { class: 'field__label field__label--big', for: 'group-name' }, ABOUT.ask), nameInput),
     h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'your-name' }, "Who's in? Start with you"), youInput),
     h(
       'div',
@@ -133,6 +135,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
       h('span', null, "Your group is locked with a key that lives only in the link you share. Lose the link and the data can't be recovered, not even by us."),
     ),
     submit,
+    h('p', { class: 'field__hint create__next' }, 'Next you’ll get one link to post in your group chat. Nobody else is sent anything.'),
   );
 
   // Starting setup: the first time someone types into the form on this page load.
@@ -148,7 +151,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     if (others.length === 0) return fail('Add at least one other person to split with.', personInput, 'no-others');
 
     submit.disabled = true;
-    submit.textContent = 'Sealing…';
+    submit.textContent = 'Sealing your group…';
     const now = Date.now();
     const me: Member = { id: newId(), name: you, joinedAt: now };
     const group: Group = {
@@ -164,7 +167,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
       go(`/g/${session.id}#${session.key}`, { justCreated: true, session });
     } catch {
       submit.disabled = false;
-      submit.textContent = 'Seal it';
+      submit.textContent = SUBMIT_LABEL;
       fail("Couldn't reach the server. Check your connection and try again.", undefined, 'network');
     }
   });
@@ -213,7 +216,7 @@ export function renderCreate(root: HTMLElement, go: (path: string, state?: unkno
     ),
     workedExample(),
     h('h2', null, 'Questions'),
-    h('div', { class: 'stack' }, FAQ.map((f) => h('details', { class: 'fold' }, h('summary', null, h('span', null, f.q)), h('p', { class: 'muted', style: { paddingBottom: 'var(--s3)' } }, f.a)))),
+    h('div', { class: 'stack' }, FAQ.map((f) => h('details', { class: 'fold' }, h('summary', null, h('span', null, f.q)), h('p', { class: 'muted' }, f.a)))),
     h('h2', null, 'Guides'),
     h('ul', { class: 'about__guides' }, GUIDES.filter((g) => g.tool === 'split').map((g) => h('li', null, h('a', { href: `/guides/${g.slug}` }, g.title)))),
   );

@@ -7,7 +7,8 @@
  * found) but what people typed is never sent.
  */
 import { CATEGORIES, TOOLS } from '../tools';
-import GUIDES from '../../scripts/guides.json';
+// Just the slugs (written by scripts/build-guides.mjs), so every page that counts doesn't bundle every guide's text.
+import GUIDE_SLUGS from '../content/guide-slugs.json';
 
 /** Fixed events, with the label shown on the stats page. */
 export const EVENTS = {
@@ -143,7 +144,7 @@ export const PAGES: Record<string, string> = {
   qr: '/qr',
   'qr-wifi': '/qr/wifi',
   privacy: '/privacy',
-  ...Object.fromEntries(GUIDES.map((g) => [g.slug, `/guides/${g.slug}`])),
+  ...Object.fromEntries(GUIDE_SLUGS.map((slug) => [slug, `/guides/${slug}`])),
 };
 
 const LIVE_TOOLS = TOOLS.filter((t) => t.status === 'live').map((t) => t.id);
@@ -164,7 +165,7 @@ export const VARIANTS = {
   filter: CATEGORIES.map((c) => c.toLowerCase()),
   group_size: ['2-3', '4-6', '7-10', '11-15', '16+'],
   open_age: ['today', '1-7d', '8-30d'],
-  guide_view: GUIDES.map((g) => g.slug),
+  guide_view: GUIDE_SLUGS,
   qr_download: ['png', 'svg'],
   qr_kind: ['link', 'wifi', 'text'],
   arrived: SOURCES,

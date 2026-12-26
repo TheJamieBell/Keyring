@@ -1,4 +1,5 @@
-// Styles for small static pages (404) that share the homepage's look.
+// Styles for small static pages (404) that share the homepage's look, plus the guide/hub/404 layer.
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
 import './home.css';
+import './guide.css';

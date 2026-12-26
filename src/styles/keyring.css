@@ -15,6 +15,8 @@
   --ink-2: #4f463c;
   --line: #1c1814;
   --shadow: #1c1814;
+  /* A thin light rim around pressable shadows. Invisible in light mode; dark mode lights it up. */
+  --shadow-edge: transparent;
   --focus: #2f6bff;
 
   /* Group colours. Text on these is always --on-colour. */
@@ -76,7 +78,9 @@
     --ink: #f6eedf;
     --ink-2: #c9bca7;
     --line: #e9dcc4;
-    --shadow: #b9a88b;
+    /* Pressables: a near-black shadow with a cream rim (the same values as home.css) */
+    --shadow: #0b0907;
+    --shadow-edge: color-mix(in srgb, #e9dcc4 45%, transparent);
     --focus: #8fb1ff;
     --owed-text: #6fe3a1;
     --owe-text: #ffa98d;
@@ -90,7 +94,8 @@
   --ink: #f6eedf;
   --ink-2: #c9bca7;
   --line: #e9dcc4;
-  --shadow: #b9a88b;
+  --shadow: #0b0907;
+  --shadow-edge: color-mix(in srgb, #e9dcc4 45%, transparent);
   --focus: #8fb1ff;
   --owed-text: #6fe3a1;
   --owe-text: #ffa98d;
@@ -161,19 +166,19 @@ h1[tabindex="-1"]:focus { outline: none; }
   color: var(--btn-fg);
   font: 800 1.0625rem/1 var(--font-display);
   letter-spacing: -0.01em;
-  box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  box-shadow: var(--lift) var(--lift) 0 var(--shadow), var(--lift) var(--lift) 0 1.5px var(--shadow-edge);
   cursor: pointer;
   transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-.btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow); }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow), calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 1.5px var(--shadow-edge); }
 .btn:active, .btn.is-pressed { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
 .btn--primary { --btn-bg: var(--group); --btn-fg: var(--on-colour); }
 .btn--ink { --btn-bg: var(--ink); --btn-fg: var(--paper); }
 .btn--ghost { box-shadow: none; border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .btn--ghost:hover, .btn--ghost:active { transform: none; box-shadow: none; }
-.btn--lg { min-height: 60px; font-size: 1.25rem; padding: 0 var(--s6); border-radius: 18px; box-shadow: var(--lift-lg) var(--lift-lg) 0 var(--shadow); }
+.btn--lg { min-height: 60px; font-size: 1.25rem; padding: 0 var(--s6); border-radius: 18px; box-shadow: var(--lift-lg) var(--lift-lg) 0 var(--shadow), var(--lift-lg) var(--lift-lg) 0 1.5px var(--shadow-edge); }
 .btn--lg:active { transform: translate(var(--lift-lg), var(--lift-lg)); }
 .btn--block { width: 100%; }
 .btn--icon { width: 48px; padding: 0; }
@@ -232,7 +237,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .badge--owed { background: var(--owed); color: var(--on-colour); border-color: var(--on-colour); }
 .badge--owe { background: var(--owe); color: var(--on-colour); border-color: var(--on-colour); }
 .badge--group { background: var(--group); color: var(--on-colour); border-color: var(--on-colour); }
-.badge--sticker { transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--shadow); }
+.badge--sticker { transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--shadow), 2px 2px 0 1.5px var(--shadow-edge); }
 .owed-text { color: var(--owed-text); }
 .owe-text { color: var(--owe-text); }
 
@@ -249,7 +254,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   background: var(--card);
   color: var(--ink);
   font: 800 1.25rem var(--font-display);
-  box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  box-shadow: var(--lift) var(--lift) 0 var(--shadow), var(--lift) var(--lift) 0 1.5px var(--shadow-edge);
   cursor: pointer;
   transition: transform var(--fast) ease-out, box-shadow var(--fast) ease-out, background var(--fast);
 }

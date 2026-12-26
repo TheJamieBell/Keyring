@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { groupSizeBucket, isEvent, openAgeBucket } from './events';
+import { groupSizeBucket, isEvent, openAgeBucket, PAGES } from './events';
+import GUIDES from '../../scripts/guides.json';
+import GUIDE_SLUGS from '../content/guide-slugs.json';
 
 describe('event allowlist', () => {
   it('accepts known events and variants only', () => {
@@ -21,5 +23,13 @@ describe('event allowlist', () => {
     expect(openAgeBucket(0, 3600_000)).toBe('open_age:today');
     expect(openAgeBucket(0, 3 * day)).toBe('open_age:1-7d');
     expect(openAgeBucket(0, 20 * day)).toBe('open_age:8-30d');
+  });
+  it('has a guide_view name and a landing page for every guide in guides.json', () => {
+    expect(GUIDE_SLUGS).toEqual(GUIDES.map((g) => g.slug));
+    for (const g of GUIDES) {
+      expect(isEvent(`guide_view:${g.slug}`)).toBe(true);
+      expect(PAGES[g.slug]).toBe(`/guides/${g.slug}`);
+    }
+    expect(isEvent('guide_view:not-a-guide')).toBe(false);
   });
 });

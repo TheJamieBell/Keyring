@@ -1,6 +1,7 @@
 {
-  "title": "What are we splitting?",
-  "lede": "A free, end-to-end encrypted bill and expense splitter for groups. Share one link, everyone taps their name, and it works out who owes who. No accounts, and it deletes itself after 30 days untouched.",
+  "title": "Split bills and trip costs with friends",
+  "ask": "What are we splitting?",
+  "lede": "A free bill and expense splitter for groups. Post one link in the group chat: everyone taps their name, adds what they paid, and sees exactly who to pay, in the fewest transfers. No app, no accounts, and it’s end-to-end encrypted, so we can’t read a penny of it. Groups delete themselves after 30 days untouched.",
   "steps": [
     [
       "Make a group. ",

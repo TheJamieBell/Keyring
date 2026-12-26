@@ -4,7 +4,6 @@
     "title": "How to split holiday costs with friends",
     "metaTitle": "How to split holiday costs with friends (no app needed) · Keyring",
     "description": "A simple way to split villa, flights, car hire and food costs on a group holiday, so everyone pays their fair share without spreadsheets or an app.",
-    "colour": "sky",
     "intro": "Group holidays go wrong over money more often than anything else. One person books the villa, another pays for the car, someone else does the big shop, and by the last night nobody knows who owes what. Here's a simple way to keep it fair.",
     "steps": [
       [
@@ -29,7 +28,8 @@
       "Sam paid the villa: £960",
       "Priya paid car hire: £240",
       "Jo paid the big shop: £120",
-      "Total £1,320, so each person's share is £330."
+      "Alex didn’t pay for anything up front.",
+      "Total £1,320 between four people, so each person’s share is £330."
     ],
     "exampleResult": "Instead of six back-and-forth payments, it settles in three: Alex pays Sam £330, Jo pays Sam £210 and Priya pays Sam £90.",
     "tips": [
@@ -58,7 +58,6 @@
     "title": "How to split bills with housemates",
     "metaTitle": "How to split bills with housemates fairly · Keyring",
     "description": "A fair, low-effort way to split energy, broadband, council tax and shared shopping in a house share, without anyone chasing anyone.",
-    "colour": "mint",
     "intro": "In a house share, the bills land on whoever's name is on the account, and then the chasing starts. A shared list everyone can add to, with balances that work themselves out, takes the awkwardness out of it.",
     "steps": [
       [
@@ -112,7 +111,6 @@
     "title": "How to split stag and hen do costs",
     "metaTitle": "How to split stag and hen do costs fairly · Keyring",
     "description": "How to split accommodation, activities and drinks on a stag or hen do, including covering the groom or bride, without a spreadsheet.",
-    "colour": "coral",
     "intro": "Stag and hen dos are big groups, lots of costs, and the usual rule that the groom or bride doesn't pay. The organiser normally ends up out of pocket and chasing ten people. It doesn't have to work like that.",
     "steps": [
       [
@@ -164,7 +162,6 @@
     "title": "How to split ski trip costs",
     "metaTitle": "Split ski trip costs: chalet, lift passes, hire · Keyring",
     "description": "How to split a chalet, lift passes, equipment hire and food on a group ski trip, when not everyone skis or hires the same kit.",
-    "colour": "lilac",
     "intro": "Ski trips are expensive and uneven. Some people ski, some board, some don't hire anything, and the chalet was booked on one person's card months ago. Here's how to keep it fair.",
     "steps": [
       [
@@ -217,7 +214,6 @@
     "title": "A Splitwise alternative with no sign-up",
     "metaTitle": "Splitwise alternative with no sign-up or app · Keyring Split",
     "description": "Keyring Split is a free alternative to expense-splitting apps for groups who don't want everyone to download an app or make an account.",
-    "colour": "brass",
     "intro": "Expense-splitting apps work well once everyone's set up. The hard part is getting a group of ten people to download an app and create an account before anyone can add a cost. Keyring Split skips that step.",
     "steps": [
       [
@@ -271,7 +267,6 @@
     "title": "Why did my QR code stop working?",
     "metaTitle": "Why did my QR code stop working? How to fix it · Keyring",
     "description": "The usual reasons a QR code stops working, from a free trial ending to a broken link, and how to make a code nobody can switch off.",
-    "colour": "pink",
     "intro": "If the QR code on your menu, poster or business card suddenly stopped working, it's usually one of a few things. The most common surprises people: the code never held your link at all.",
     "steps": [
       [
@@ -322,7 +317,7 @@
     "ctaLabel": "Make a QR code that never expires",
     "ctaNote": "Free, no account, made on your device.",
     "ctaTitle": "Make a code that can't be switched off",
-    "ctaText": "Keyring QR puts your link straight into the code. No account, no tracking, and it's checked to scan before you download it."
+    "ctaText": "Keyring QR puts your link straight into the code. No account, nothing in the middle to count your scans, and it’s checked to scan before you download it."
   },
   {
     "tool": "qr",
@@ -330,7 +325,6 @@
     "title": "Static vs dynamic QR codes: which ones stop working?",
     "metaTitle": "Static vs dynamic QR codes: which ones stop working? · Keyring",
     "description": "The difference between static and dynamic QR codes in plain English: which can be switched off, which can be tracked, and which to use for print.",
-    "colour": "pink",
     "intro": "There are two kinds of QR code, and once printed they look exactly the same. The difference only shows up later, usually when a code on something you've printed stops working.",
     "steps": [
       [
@@ -352,7 +346,7 @@
     ],
     "exampleTitle": "Side by side",
     "example": [
-      "Static: free for good, no tracking, works without any server, destination fixed.",
+      "Static: free, nobody can count the scans, works without any server, destination fixed.",
       "Dynamic: scan counts and an editable destination, usually paid, stops working if the subscription ends.",
       "Both look the same once printed, so check which kind a site makes before you download."
     ],

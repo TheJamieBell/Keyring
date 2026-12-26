@@ -31,7 +31,7 @@ export function footer(opts: { startLink?: boolean } = {}) {
       { class: 'foot__links' },
       opts.startLink ? h('a', { href: '/split' }, 'Start your own group') : h('a', { href: '/split' }, 'Split'),
       h('a', { href: '/qr' }, 'QR codes'),
-      h('a', { href: '/guides/split-holiday-costs' }, 'Guides'),
+      h('a', { href: '/guides' }, 'Guides'),
       h('a', { href: '/privacy' }, 'How privacy works'),
       FEEDBACK_URL ? ext(FEEDBACK_URL, 'Feedback') : null,
       SOURCE_URL ? ext(SOURCE_URL, 'Source code') : null,
