@@ -86,7 +86,7 @@ export const EVENTS = {
  * before they existed. Bump it when events are added or their meaning changes, and list the
  * changes in DEFINITION_CHANGES.
  */
-export const DEFS_VERSION = 2;
+export const DEFS_VERSION = 3;
 
 /** First day each version-1 event could be counted (from the git history). Later versions are dated by the server. */
 export const V1_SINCE = '2026-12-02';
@@ -102,6 +102,7 @@ export const DEFINITION_CHANGES: { version: number; event: string; change: strin
   { version: 2, event: 'invite_copied', change: 'Now counted only after the link was actually copied to the clipboard (before: when the button was pressed).' },
   { version: 2, event: 'invite_shared', change: 'Relabelled "Share sheet opened". It always counted the button press; a completed share is now invite_share_done.' },
   { version: 2, event: 'join_picked', change: 'Now counted only once the name was found in the group and claimed on this phone.' },
+  { version: 3, event: 'payment_removed', change: "Now also counts Undo on the 'Recorded' message within 10 seconds of recording a payment (before: only Remove in the payments list)." },
 ];
 
 /** The version an event name belongs to (1 unless listed in ADDED_IN). */
