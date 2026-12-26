@@ -1,7 +1,7 @@
 {
   "name": "Keyring",
   "short_name": "Keyring",
-  "description": "Free everyday tools with no sign-up. Nothing we can read. Nothing left behind.",
+  "description": "Free everyday tools with no sign-up. No accounts, no ads, no cookies.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f1e7",
