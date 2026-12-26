@@ -103,7 +103,7 @@ try {
   await backCloses(page, 'menu', () => menuBtn.click());
 
   // Settle
-  await backCloses(page, 'settle', () => page.locator('button', { hasText: /^Pay Ben$/ }).click());
+  await backCloses(page, 'settle', () => page.locator('button', { hasText: /^Settle up/ }).first().click());
 
   // Chained: menu > Invite > X returns focus to the ⋯ button, history does not grow.
   const len0 = await page.evaluate(() => history.length);

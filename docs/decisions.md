@@ -188,19 +188,39 @@ From a four-reviewer audit (first impression, identity, persuasion, SEO and perf
 - **Generated files after merge:** run `npm run guides`, then `npm test`, `npm run typecheck` and `npm run build`. qr/wifi/index.html, the FAQ blocks and the homepage guide strip come from the generator.
 - **Not done, on purpose:** naming who runs Keyring or how it's funded (that's for the owner), pre-rendering /privacy, per-guide share cards, the grouped footer and a live preview on /split. They're left for later. The footers still differ slightly between the Split app, /split and the other pages; unifying them is part of the grouped footer work.
 
-## 26 Dec 2026: How the site moves, and one way round it
+## 26 Dec 2026: How Keyring moves (UX round: navigation, feel and motion)
 
-From a product and behaviour review of navigation and motion. It keeps the approved identity (paper and ink, Split sun, QR pink, 2.5px outlines, hard shadows only on pressable things) and changes how pages connect, respond and move.
+From six journey audits (first visit, the Split group, wayfinding, motion, mobile, feel and copy) and two director memos (product, marketing and behaviour). The identity from the craft pass stays as it is.
 
-- **One motion system.** The same tokens live in `src/styles/keyring.css` (Split) and `src/home/home.css` (homepage, QR, guides, 404): `--t-instant` 80ms (press), `--t-fast` 140ms (hover, colour, toggles), `--t-base` 220ms (inline arrivals), `--t-surface` 260ms (sheets, FAQ), `--t-slow` 420ms (seal), `--t-moment` 900ms (the once-only hero swing), with `--ease-out`, `--ease-in` and `--ease-inout`. Only transform and opacity animate; exits are about 70% of entries; nothing longer than 260ms sits between a tap and the next tap, and no animation blocks input or delays a write. `--spring` is kept for the seal, the Paid stamp, the tag hover tilt and the hero swing.
-- **Hover lift is 2px and only for fine pointers** (`@media (hover: hover) and (pointer: fine)`); keyboard focus gets the same lift; everyone gets the 80ms press sink.
-- **Reduced motion is one policy.** Nothing travels, scales, rotates or springs; key arrivals (`.rm-fade`) become a 120ms fade; presses keep their sink and colour change. The old blanket `transform: none !important` is gone, because it also removed press feedback.
-- **Cross-page fades are CSS only.** `@view-transition { navigation: auto; }` inside `prefers-reduced-motion: no-preference`. The header (`.site-header`, and `.topbar` in Split) is named `site-top` and holds still while the content fades (out 160ms, in 220ms with an 8px rise). No script, no router, no names from data.
+**Principles**
+- Back undoes the last thing you did and never throws you out. Sheets get a history entry with the same URL and fragment (state `{ sheet: n }` only), so Back closes the top sheet. Chained sheets reuse one entry. Sealing a group replaces the /split entry, so Back from a new group returns to where you came from. The key never leaves the fragment. History state only ever holds `{ sheet, y }`.
+- Nothing moves unless you moved it. Background polls, saves and network changes keep focus (stable local `data-k` keys, never logged or sent), typed text and layout. The sync status lives in a reserved slot.
+- One job per screen. After sealing, the creator's card says "Send the link to the group" until someone joins. The seal sheet has one primary action, and its ghost button is labelled "I'll share it later". Paying is "Settle up with {name}", and the sheet's button is "I've sent it".
+- Never claim more than is true. "Added" appears only when the change is online. Offline changes say they are on this device and will save later. The beforeunload guard runs only while edits are pending. "Anyone with the link can join" replaces "Only people you invite". "Nothing left behind" and "Only people you invite" are banned by tests.
+- Recording a payment has Undo (in the toast, for 10s). Toasts sit above the add bar, are never dimmed under a sheet and take no taps except their action (at least 44px). Action toasts pause on hover, focus and hidden pages, and are never replaced by info toasts.
+- Concurrent edits are field-level: a new `patchExpense` op that is safe to re-apply and does nothing if the cost is gone. A deleted cost can never be saved back, and an open sheet says who deleted it.
+- One site: the same header geometry (72px, same container, the same small-screen link sizes in `home.css` and `shell.css`), the same nav (Split, QR codes, Guides, Privacy) with honest current-page cues (none on the homepage or 404), and one footer list ("How privacy works", Wi-Fi QR codes included). The Split skip control is a button, never a `#` link, so it can't touch the key.
+
+**Motion system**
+- Tokens, in both `src/styles/keyring.css` and `src/home/home.css`: `--t-instant` 80ms, `--t-fast` 140ms, `--t-base` 220ms, `--t-surface` 260ms, `--t-slow` 420ms, `--t-moment` 900ms.
+- Easings: `--ease-out` cubic-bezier(.2,.8,.2,1), `--ease-in` cubic-bezier(.4,0,1,1), `--ease-inout` cubic-bezier(.65,0,.35,1). `--spring` is kept only for the seal, the Paid stamp, the hero swing and the tag tilt.
+- Transform and opacity only. Exits are about 70% of enters. Nothing longer than 260ms sits between a tap and the next possible tap, and no write waits for an animation.
+- Sheets slide on phones (240ms in, 180ms out, no overshoot, body never faded) and fade-rise on wider screens; only the backdrop fades. Esc uses the same animated close.
+- Hover lift (2px) only on hover-capable fine pointers; keyboard focus gets the same lift.
+- Reduced motion: the press sink and colour changes stay. Travel becomes a 120ms fade (`.rm-fade`). There is no spring, scale, rotation or view transition, and the seal is a lock cross-fade. The old blanket `transform: none` is gone because it also removed press feedback.
+- Cross-document view transitions are CSS only (`@view-transition { navigation: auto }`), with the header named `site-top`. Smooth scrolling applies only after load (`.ready`), so the first jump to a fragment is instant.
+
+**Site pages**
 - **No smooth scroll on arrival.** `html` has no global `scroll-behavior`. Browsers can jump to a #fragment just after the load event, so `.ready` (which turns on smooth scrolling, motion allowed only) is added after load and the visitor's first tap, click or key press. Loading /#faq lands instantly; in-page links glide.
-- **One header and one footer.** Nav: Split, QR codes, Guides, Privacy. `aria-current` is honest: QR codes on /qr and /qr/wifi, Guides on the hub and every guide, nothing on the homepage or 404 (Split marks itself in the app). When the links don't fit beside the wordmark (below 360px, or with large text) they wrap onto their own row. Footers everywhere, the Split prerender included: Split, QR codes, Wi-Fi QR codes, Guides, How privacy works, Feedback, Source code. The skip link hides by moving up, so it stays hidden at any text size.
 - **Breadcrumbs start where you are.** Guide articles start at "Guides" (no "Keyring" crumb under the logo); the hub has none; /qr/wifi has "QR codes / Wi-Fi QR codes". BreadcrumbList data is unchanged.
 - **The Split sticker says it's an example.** "Example", "Priya pays you £45.00" instead of "You're owed £90.00" with two rows, which read like someone's real balance. Guide tags use a name the guides don't use if they mention Priya (today: Dee).
 - **A way back to your groups.** If this browser has saved Split groups, the homepage shows "Your group on this device" or "Your groups on this device (n)" under the Split tag, linking to /split. A count only: no names, balances or keys, no new storage and nothing counted.
 - **QR behaves like a form.** Enter in Network name moves to Password (or Security when the network is open); the password field's Enter closes the keyboard. A Wi-Fi code waiting for its password says so under the preview, without repeating what was typed. Tabs keep the address in step with `history.replaceState` (/qr, /qr/wifi, /qr?type=text) and update the heading and title; nothing typed goes in the address. Downloads show "Downloaded" on the button for two seconds, announce the file name, and add one next step (test with a phone camera; for Wi-Fi, print it where guests can see). The phone bar never shows while a field has focus or the keyboard is up, and slides out instead of vanishing. The first real code wipes in over the fading example, so the preview is never a blank box. "More:" links are a list of 44px rows.
-- **No new analytics events, storage, cookies or third-party requests.** `qr_download` and the other existing counts are unchanged.
-- **Checked by** `scripts/ux-gates/site.mjs` (Playwright against a local build): no sideways scroll at 320px or 200% text, the wordmark in the same place on every page, /#faq instant, QR tabs, Enter, tap targets and download feedback.
+
+**Not done, on purpose**
+- No new analytics events. `payment_removed` now includes Undo from the "Recorded" toast, so it is logged in DEFINITION_CHANGES with a bumped DEFS_VERSION.
+- No pending edits, drafts or balances stored on the device. The add-cost draft is kept in memory only.
+- No referrer-based layouts, no auto-share, no confirm dialogs on Back, no count-ups or confetti.
+- No group names or balances on the homepage: only a count link, "Your groups on this device (n)".
+- The "should a new person share existing costs?" choice is deferred to its own decision.
+- Browser checks live in `scripts/ux-gates/*.mjs` (site, split-shell, split-sheets, split-group). They use an existing Playwright install (see each script's header) and are not part of `npm test`, so no new dependency is added.

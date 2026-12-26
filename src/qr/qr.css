@@ -148,6 +148,8 @@ select.input { appearance: auto; }
 .qr-bar__status.is-ok { color: #136b3a; }
 .qr-bar__status.is-bad { color: #a63a1c; }
 .qr-bar .btn--primary { --bg: var(--pink); --fg: var(--on-accent); min-height: 44px; }
+/* In the bar the word alone confirms it: with the tick, "Downloaded" is wider than "Download PNG" and would squeeze the status onto two lines. */
+.qr-bar .btn.is-done .btn__icon { display: none; }
 body.has-qr-bar .qr { padding-bottom: calc(72px + 84px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .qr-bar { display: none !important; } }
 

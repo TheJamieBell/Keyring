@@ -179,7 +179,8 @@ main[tabindex="-1"]:focus { outline: none; }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; white-space: nowrap; text-decoration: none; border-radius: var(--r-sm); text-decoration-thickness: 4px; text-underline-offset: 8px; transition: text-decoration-color var(--t-fast) var(--ease-out); }
 .nav a:hover { text-decoration-line: underline; text-decoration-color: var(--line); }
 .nav a[aria-current='page'] { text-decoration-line: underline; text-decoration-color: var(--c, var(--line)); }
-@media (max-width: 420px) { .nav a { padding: 0 8px; font-size: 0.9375rem; } .logo { font-size: 1.25rem; } .logo svg { width: 22px; height: 30px; } }
+/* Same small-screen sizes as Split's header (src/styles/shell.css), so four links and the wordmark share one 72px row at 375px. */
+@media (max-width: 420px) { .site-header .wrap { column-gap: 8px; } .nav { gap: 0; } .nav a { padding: 0 5px; font-size: 0.875rem; min-width: 44px; justify-content: center; } .logo { font-size: 1.25rem; } .logo svg { width: 22px; height: 30px; } }
 /* Narrow phones: the nav always takes its own row, links lined up with the wordmark. */
 @media (max-width: 359.98px) { .nav { flex-basis: 100%; margin-left: -8px; padding-bottom: 8px; } }
 

@@ -51,7 +51,7 @@
 .balance { grid-template-columns: minmax(0, 1fr); }
 .balance > * { min-width: 0; }
 .next__action { display: grid; }
-.next__btn { display: inline-flex; gap: 0; max-width: 100%; justify-self: start; }
+.btn.next__btn { display: inline-flex; gap: 0; max-width: 100%; justify-self: start; }
 .next__btn-k { flex: none; }
 .next__btn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
