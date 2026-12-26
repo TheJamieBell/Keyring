@@ -15,12 +15,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Keyring">
 <meta property="og:title" content="Keyring Wi-Fi QR codes: guests join without the password">
-<meta property="og:description" content="Links, Wi-Fi and text. Made on your device, no sign-up, no tracking, and the code never stops working.">
+<meta property="og:description" content="Links, Wi-Fi and text. Made on your device, no sign-up, scans are never counted, and the code never stops working.">
 <meta property="og:url" content="https://keyring.site/qr/wifi">
 <meta property="og:image" content="https://keyring.site/og-home.png">
 <!--FAQ-LD--><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does a Wi-Fi QR code work on iPhone and Android?","acceptedAnswer":{"@type":"Answer","text":"Yes. On iPhone, open the Camera and point it at the code, then tap the Wi-Fi prompt. Most Android phones do the same from the camera or Google Lens."}},{"@type":"Question","name":"Is it safe to put my Wi-Fi password in a QR code?","acceptedAnswer":{"@type":"Answer","text":"Anyone who scans the code can join your network, the same as if you told them the password. For holiday lets, cafés and offices, use a guest network if your router has one."}},{"@type":"Question","name":"Does Keyring see my Wi-Fi password?","acceptedAnswer":{"@type":"Answer","text":"No. The code is made on your phone or computer. Your network name and password never leave your device."}},{"@type":"Question","name":"What if I change my Wi-Fi password?","acceptedAnswer":{"@type":"Answer","text":"Make a new code. The password is inside the pattern, so the old code will keep trying the old password."}},{"@type":"Question","name":"Will the code expire?","acceptedAnswer":{"@type":"Answer","text":"No. It's a static code with your Wi-Fi details inside, so there's nothing to switch off. It works until you change your network name or password."}},{"@type":"Question","name":"My network is hidden. Will it still work?","acceptedAnswer":{"@type":"Answer","text":"Tick \"Hidden network\" before downloading, so phones know to look for it."}}]}</script><!--/FAQ-LD-->
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Keyring QR","url":"https://keyring.site/qr","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"description":"Free QR code generator for links, Wi-Fi and text. Static codes that never expire, made on your device with no sign-up or tracking."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Keyring QR","url":"https://keyring.site/qr","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"description":"Free QR code generator for links, Wi-Fi and text. Static codes that never expire, made on your device with no sign-up. Scans never touch Keyring.","isAccessibleForFree":true,"featureList":["Links, Wi-Fi and text","Made in your browser","Checked to scan before download","PNG and SVG downloads","Colours and square styles"]}</script>
 <!-- Generated from qr/index.html by scripts/build-guides.mjs. Edit those, not this file. -->
 <!-- No analytics scripts on this page: what people type here never leaves their device. -->
 <script type="module" src="/src/qr/main.ts"></script>
@@ -100,14 +100,19 @@
     </form>
 
     <section class="qr__out" aria-label="Your QR code">
-      <div class="preview" id="preview" role="img" aria-label="Example QR code. Fill in the form to make yours."></div>
+      <p class="qr__out-title" aria-hidden="true">Your code</p>
+      <div class="preview-wrap" id="preview-wrap">
+        <div class="preview is-example" id="preview" role="img" aria-label="Example QR code. Fill in the form to make yours."></div>
+        <span class="qr__sticker" aria-hidden="true">Example</span>
+      </div>
       <p class="check-line" id="check" role="status"></p>
-      <div class="downloads">
+      <p class="out-empty" id="out-empty">Your code appears here as you type. It’s checked to scan before you can download it.</p>
+      <div class="downloads" hidden>
         <button type="button" class="btn btn--primary" id="dl-png" disabled>Download PNG</button>
         <button type="button" class="btn" id="dl-svg" disabled>Download SVG</button>
         <button type="button" class="btn btn--ghost-link" id="copy-img" disabled>Copy image</button>
       </div>
-      <p class="hint">PNG for screens and documents. SVG for print at any size.</p>
+      <p class="hint downloads-hint">PNG for screens and documents. SVG for print, sharp at any size.</p>
     </section>
     <section class="qr__look" aria-label="Look">
       <fieldset class="look" form="qr-form">
@@ -126,6 +131,8 @@
       </fieldset>
     </section>
   </div>
+
+  <div class="qr-bar" id="qr-bar" hidden role="region" aria-label="Your QR code"><div class="qr-bar__thumb" id="qr-bar-thumb" aria-hidden="true"></div><p class="qr-bar__status" id="qr-bar-status"></p><button type="button" class="btn btn--primary btn--sm" id="qr-bar-dl">Download PNG</button></div>
 
 <!--QR-ABOUT-->
   <section class="qr__about">
@@ -151,7 +158,7 @@
       <li><a href="/split">Split</a></li>
       <li><a href="/qr">QR codes</a></li>
       <li><a href="/qr/wifi">Wi-Fi QR codes</a></li>
-      <li><a href="/guides/split-holiday-costs">Guides</a></li>
+      <li><a href="/guides">Guides</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="https://tally.so/r/PRO5Jb" target="_blank" rel="noopener noreferrer">Feedback</a></li>
       <li><a href="https://github.com/TheJamieBell/Keyring" target="_blank" rel="noopener noreferrer">Source code</a></li>

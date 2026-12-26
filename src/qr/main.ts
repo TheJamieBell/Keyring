@@ -29,6 +29,55 @@ import {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Icons (fixed markup from constants, never from what was typed) ---------- */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const ICON_WARN = ['M12 3.5L21.5 20h-19z', 'M12 10v4.5', 'M12 17.2v.3'];
+
+function icon(paths: string[]): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.classList.add('check-line__icon');
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(path);
+  }
+  return svg;
+}
+
+/** Put the scan-check result in the status line, and mirror it in words in the phone download bar. */
+function setCheck(state: 'none' | 'checking' | 'ok' | 'bad', text = '') {
+  const check = $('check');
+  check.className = `check-line${state === 'ok' ? ' is-ok' : state === 'bad' ? ' is-bad' : ''}`;
+  if (state === 'ok') {
+    const span = document.createElement('span');
+    span.textContent = 'Checked: it scans';
+    check.replaceChildren(icon([ICON_CHECK]), span);
+  } else if (state === 'bad') {
+    const span = document.createElement('span');
+    span.textContent = 'Phones may struggle to read this. Try darker squares, a lighter background or the Square style.';
+    check.replaceChildren(icon(ICON_WARN), span);
+  } else {
+    check.textContent = text;
+  }
+  const bar = $('qr-bar-status');
+  bar.className = `qr-bar__status${state === 'ok' ? ' is-ok' : state === 'bad' ? ' is-bad' : ''}`;
+  bar.textContent = state === 'ok' ? 'Checked: it scans' : state === 'bad' ? 'May not scan' : state === 'checking' ? 'Checking…' : '';
+}
+
 /* ---------- State ---------- */
 
 let kind: Kind = 'link';
@@ -116,12 +165,10 @@ function toCanvas(m: boolean[][], target: number): HTMLCanvasElement {
 /* ---------- Checking it scans ---------- */
 
 async function checkScan() {
-  const check = $('check');
   if (!current) return;
   const { payload: text, matrix } = current;
-  check.className = 'check-line';
-  check.textContent = 'Checking it scans…';
-  // The decoder only loads once someone has made a code.
+  setCheck('checking', 'Checking it scans…');
+  // The decoder is fetched on idle after the page starts (so the offline test on /privacy works); this hits that cache.
   const { default: jsQR } = await import('jsqr');
   if (current?.payload !== text) return; // changed while loading
   const canvas = toCanvas(matrix, 480);
@@ -130,8 +177,7 @@ async function checkScan() {
   const want = new TextEncoder().encode(text);
   const ok = !!res && res.binaryData.length === want.length && res.binaryData.every((b, i) => b === want[i]);
   if (current?.payload === text) lastCheck = { payload: text, ok };
-  check.className = `check-line ${ok ? 'is-ok' : 'is-bad'}`;
-  check.textContent = ok ? '✓ Scans correctly' : "Phones may struggle to read this. Try darker squares, a lighter background or the Square style.";
+  setCheck(ok ? 'ok' : 'bad');
   if (!ok && lastFailReported !== text) {
     lastFailReported = text;
     track('qr_scan_fail');
@@ -139,6 +185,54 @@ async function checkScan() {
 }
 
 /* ---------- Render ---------- */
+
+function setExample(on: boolean) {
+  $('preview').classList.toggle('is-example', on);
+  $('preview-wrap').classList.toggle('is-example', on);
+}
+
+/** Downloads only appear once there's a real code; until then a short line says what will happen. */
+function setDownloads(on: boolean) {
+  document.querySelector<HTMLElement>('.qr__out .downloads')!.hidden = !on;
+  $('out-empty').hidden = on;
+  updateBar();
+}
+
+/** The first real code fills in row by row. Only on that first appearance, never on every keystroke. */
+let revealTimer: number | undefined;
+function reveal(preview: HTMLElement) {
+  if (reducedMotion()) return;
+  window.clearTimeout(revealTimer);
+  preview.classList.remove('is-revealing');
+  void preview.offsetWidth; // restart the animation
+  preview.classList.add('is-revealing');
+  revealTimer = window.setTimeout(() => preview.classList.remove('is-revealing'), 320);
+}
+
+/* ---------- Phone download bar ---------- */
+
+const wide = window.matchMedia('(min-width: 900px)');
+let outVisible = true;
+
+function updateBar() {
+  const bar = $('qr-bar');
+  const show = !!current && !wide.matches && !outVisible;
+  if (bar.hidden === !show) return;
+  bar.hidden = !show;
+  document.body.classList.toggle('has-qr-bar', show);
+}
+
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(
+    ([entry]) => {
+      outVisible = !!entry && entry.intersectionRatio >= 0.3;
+      updateBar();
+    },
+    { threshold: [0, 0.3, 0.6, 1] },
+  ).observe(document.querySelector('.qr__out')!);
+}
+wide.addEventListener('change', updateBar);
+$('qr-bar-dl').addEventListener('click', () => $('dl-png').click());
 
 function render() {
   const { text, hint, error } = payload();
@@ -151,6 +245,7 @@ function render() {
     hintEl.previousElementSibling?.toggleAttribute('aria-invalid', !!error);
   }
   const preview = $('preview');
+  const hadCode = current !== null;
   const buttons = ['dl-png', 'dl-svg', 'copy-img'].map((id) => $<HTMLButtonElement>(id));
 
   const problem = colourProblem(look);
@@ -165,12 +260,12 @@ function render() {
 
   if (!text) {
     current = null;
-    // Show a faded example so the page never looks empty.
-    preview.classList.add('is-example');
+    // Show an example (in full colour, with an "Example" sticker) so the page never looks empty.
+    setExample(true);
     preview.innerHTML = toSvg(makeMatrix('https://keyring.site/qr'), look);
     preview.setAttribute('aria-label', 'Example QR code. Fill in the form to make yours.');
-    $('check').className = 'check-line';
-    $('check').textContent = error ? '' : 'Your code appears here.';
+    setCheck('none');
+    setDownloads(false);
     buttons.forEach((b) => (b.disabled = true));
     if (kind === 'text' && error) {
       hintEl?.classList.add('is-error');
@@ -184,7 +279,9 @@ function render() {
     current = { payload: text, matrix };
   } catch (e) {
     current = null;
-    preview.classList.add('is-example');
+    setExample(true);
+    setCheck('none');
+    setDownloads(false);
     if (hintEl && e instanceof TooLongError) {
       hintEl.textContent = 'That’s too much for one QR code. Shorten it, or put it on a web page and make a code for the link.';
       hintEl.classList.add('is-error');
@@ -195,9 +292,12 @@ function render() {
     return;
   }
 
-  preview.classList.remove('is-example');
+  setExample(false);
   // Built from our own matrix and colour values only; never from what was typed.
   preview.innerHTML = toSvg(current.matrix, look);
+  $('qr-bar-thumb').innerHTML = preview.innerHTML;
+  setDownloads(true);
+  if (!hadCode) reveal(preview);
   preview.setAttribute('aria-label', kind === 'wifi' ? 'QR code to join the Wi-Fi network' : `QR code for ${text.slice(0, 80)}`);
   buttons.forEach((b) => (b.disabled = false));
   // A code counts as made when someone typed it and left it for a moment: not on every keystroke or colour change.
@@ -343,8 +443,9 @@ document.querySelector('.qr__look')!.addEventListener('input', render);
 
 /* ---------- FAQ ---------- */
 
+// The build pre-renders the questions into #qr-faq. Only draw them here if it hasn't.
 const FAQ = document.body.dataset.page === 'qr-wifi' ? FAQ_WIFI : FAQ_ALL;
-$('qr-faq').replaceChildren(
+if (!$('qr-faq').querySelector('details')) $('qr-faq').replaceChildren(
   ...FAQ.map(({ q, a }) => {
     const d = document.createElement('details');
     const s = document.createElement('summary');
@@ -364,3 +465,10 @@ if (start) {
   document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== kind));
 }
 render();
+
+// Fetch the scan checker while the page is idle, so it's ready (and cached) even if you go offline now.
+const idle: (cb: () => void) => void = window.requestIdleCallback ?? ((cb) => window.setTimeout(cb, 1500));
+idle(() => {
+  void import('jsqr');
+});
+document.body.classList.add('qr-ready');
